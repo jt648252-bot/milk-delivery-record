@@ -1,0 +1,2 @@
+# Replace with the line Google gives you in your AdSense account, e.g.:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

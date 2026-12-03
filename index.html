@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milk Delivery Record — Doodh Hisaab</title>
+<meta name="description" content="Simple daily milk delivery record for milk sellers and homes. Litres, rate, monthly total, payments and balance — both sides see the same record.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<!-- AdSense: paste your ca-pub-XXXX id in config.js, then uncomment the next line -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box} body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f6f8f5;color:#1c2b1e}
+header{background:#1e7a34;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:19px} button{background:#1e7a34;color:#fff;border:0;padding:11px 14px;border-radius:10px;font-size:16px;cursor:pointer;margin:3px}
+button.alt{background:#e8f3ea;color:#1e7a34;border:1px solid #1e7a34} button.warn{background:#b3261e}
+input,select{width:100%;padding:11px;font-size:16px;border:1px solid #bbb;border-radius:9px;margin:5px 0 12px}
+.card{background:#fff;border-radius:14px;padding:15px;margin:12px;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.homecard{background:#e9f4e9;border:2px solid #7fae7f;box-shadow:0 3px 10px rgba(27,94,32,.18)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.big{font-size:21px;font-weight:700}.muted{color:#666}.money{font-weight:700;color:#1e7a34}
+.pw-wrap{display:flex;gap:6px;align-items:stretch}.pw-wrap input{flex:1;min-width:0}.pw-eye{min-width:48px;font-size:18px;padding:6px}
+@media print{body>*{display:none!important}body>#app{display:block!important}#app>*{display:none!important}#app>#view-bill{display:block!important;box-shadow:none}.no-print{display:none!important}}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:8px 6px;width:100%;background:#fff;position:sticky;top:0;z-index:5}
+nav button{grid-column:span 2;margin:0;min-width:0;font-size:13px;padding:12px 1px;white-space:nowrap;overflow:hidden;text-align:center;display:flex;align-items:center;justify-content:center}
+nav button:nth-child(4),nav button:nth-child(5){grid-column:span 3} .hidden{display:none} table{width:100%;border-collapse:collapse}
+td,th{padding:7px 4px;border-bottom:1px solid #eee;text-align:start;font-size:15px}
+.chip{background:#e8f3ea;border-radius:20px;padding:4px 10px;font-size:13px}
+.stepbtn{padding:3px 0;min-width:40px;width:40px;font-size:16px;margin:1px;border-radius:8px}
+.stepper{margin-inline-start:auto;display:inline-flex;gap:6px;flex-shrink:0;align-items:center}
+.srow{flex-wrap:nowrap}
+.grp{border:1.5px solid #cfdccf;border-radius:10px;padding:6px 8px;margin:6px 0}
+.grp-h{font-weight:700;font-size:15px;margin:2px 0 4px}
+.actrow{display:flex;gap:6px;margin-top:6px}.actrow button{flex:1;margin:0;padding:10px 4px}
+.row>span button{margin:2px;vertical-align:middle}
+.remindbtn{min-width:118px;text-align:center}
+.row .warn:not([style]){min-width:80px}
+footer{padding:18px;text-align:center;font-size:14px} a{color:#1e7a34}
+.adslot{border:1px dashed #bbb;border-radius:10px;padding:12px;text-align:center;color:#888;margin:12px;font-size:13px}
+html[dir="rtl"] body{text-align:right} html[dir="rtl"] input,html[dir="rtl"] select,html[dir="rtl"] textarea{text-align:right} html[dir="rtl"] body{font-family:'Noto Nastaliq Urdu','Noto Naskh Arabic',sans-serif;line-height:1.85} html[dir="rtl"] input,html[dir="rtl"] select,html[dir="rtl"] textarea,html[dir="rtl"] button{font-family:'Noto Naskh Arabic',sans-serif;line-height:1.5}
+</style></head><body>
+<header><b>🥛 Milk Delivery Record</b><span><span id="shopName"></span> <button id="langBtn" onclick="toggleLang()" style="background:#fff;color:#1e7a34;padding:6px 12px;font-size:14px">اردو</button></span></header>
+<div id="errBar" class="hidden" style="background:#fdecea;color:#8b1a1a;padding:10px 14px;font-size:14px"></div>
+<div id="adTop" class="adslot hidden" data-i18n="advertisement">Advertisement</div>
+
+<!-- AUTH -->
+<section id="view-login" class="card">
+<h2 data-i18n="login">Login</h2>
+<label><span data-i18n="username">Username</span><input id="liUser" data-i18n-ph="phUsername" placeholder="Username you set at sign up"></label>
+<label><span data-i18n="password">Password</span><input id="liPass" type="password" data-i18n-ph="phPassword" placeholder="Password"></label>
+<button style="width:100%" onclick="login()" data-i18n="login">Login</button>
+<p><a href="#" onclick="toggleReset();return false" data-i18n="forgot">Forgot Password?</a></p>
+<div id="resetBox" class="hidden">
+<h3 data-i18n="resetTitle">Reset Password</h3>
+<label><span data-i18n="userOrPhone">Username or Registered Phone Number</span><input id="rPhone" data-i18n-ph="phUserOrPhone" placeholder="Username or 03xx-xxxxxxx"></label>
+<label><span data-i18n="shopExact">Shop / Seller Name (exactly as signed up)</span><input id="rShop" data-i18n-ph="phShopEg" placeholder="e.g. Ahmed Dairy"></label>
+<label><span data-i18n="newPassword">New Password</span><input id="rPass" type="password" data-i18n-ph="phMin4" placeholder="At least 4 characters"></label>
+<button class="warn" style="width:100%" onclick="resetPassword()" data-i18n="resetBtn">Reset Password</button>
+<p id="rMsg"></p>
+</div>
+<hr>
+<p class="muted"><span data-i18n="newSellerQ">New seller?</span> <a href="#" onclick="showAuth('signup');return false"><b data-i18n="createAccount">Create an account — Sign Up</b></a></p>
+<p class="muted"><a href="#" onclick="showAdminLogin();return false" data-i18n="adminLogin">Admin Login</a></p>
+</section>
+
+<section id="view-admin-login" class="card hidden">
+<h2 data-i18n="adminLogin">Admin Login</h2>
+<label><span data-i18n="adminUser">Admin Username</span><input id="adUser" placeholder="admin"></label>
+<label><span data-i18n="adminPass">Admin Password</span><input id="adPass" type="password" data-i18n-ph="phPassword" placeholder="Password"></label>
+<button style="width:100%" onclick="adminLogin()" data-i18n="loginAsAdmin">Login as Admin</button>
+<p id="adMsg"></p>
+<hr>
+<p class="muted"><a href="#" onclick="adminBack();return false"><b data-i18n="back">← Back</b></a></p>
+</section>
+
+<section id="view-admin" class="card hidden">
+<h2 data-i18n="adminPanelSellers">Admin Panel — Sellers</h2>
+<p class="muted" id="adminSummary"></p>
+<div id="adminList"></div>
+<hr>
+<h3 data-i18n="changeAdminPw">Change Admin Password</h3>
+<label><span data-i18n="currentAdminPw">Current Admin Password</span><input id="adOld" type="password"></label>
+<label><span data-i18n="newAdminPw">New Admin Password</span><input id="adNew" type="password" data-i18n-ph="phMin4" placeholder="At least 4 characters"></label>
+<button style="width:100%" onclick="changeAdminPassword()" data-i18n="changeAdminPw">Change Admin Password</button>
+<p id="adCpMsg"></p>
+<button class="warn" style="width:100%" onclick="adminLogout()" data-i18n="adminLogout">Admin Logout</button>
+</section>
+
+<section id="view-signup" class="card hidden">
+<h2 data-i18n="signupTitle">Sign Up (New Seller)</h2>
+<label><span data-i18n="shopSeller">Shop / Seller Name</span><input id="authShop" data-i18n-ph="phShopEg" placeholder="e.g. Ahmed Dairy"></label>
+<label><span data-i18n="phoneNumber">Phone Number</span><input id="authPhone" placeholder="03xx-xxxxxxx"></label>
+<label><span data-i18n="usernameForLogin">Username (for Login)</span><input id="authUser" data-i18n-ph="phUsernameEg" placeholder="e.g. ahmeddairy — no spaces"></label>
+<label><span data-i18n="password">Password</span><input id="authPass" type="password" data-i18n-ph="phPassword" placeholder="Password"></label>
+<button style="width:100%" onclick="signup()" data-i18n="signupBtn">Sign Up</button>
+<p class="muted" data-i18n="planNote">Free plan: up to 15 homes. Paid plan: Rs 1000/month, up to 300 homes.</p>
+<hr>
+<p class="muted"><span data-i18n="alreadyAccount">Already have an account?</span> <a href="#" onclick="showAuth('login');return false"><b data-i18n="goLogin">Go to Login</b></a></p>
+</section>
+
+<!-- CUSTOMER PUBLIC VIEW -->
+<section id="view-customer" class="card hidden"></section>
+
+<!-- APP -->
+<div id="app" class="hidden">
+<nav>
+<button onclick="show('dashboard')" data-i18n="dashboard">Dashboard</button>
+<button onclick="show('today')" data-i18n="today">Today</button>
+<button onclick="show('homes')" data-i18n="homes">Homes</button>
+<button onclick="show('payments')" data-i18n="payments">Payments</button>
+<button onclick="show('settings')" data-i18n="settings">Settings</button>
+</nav>
+
+<section id="view-dashboard" class="card">
+<h2 data-i18n="dashboard">Dashboard</h2>
+<button style="width:100%" onclick="show('today')"><span data-i18n="contSeller">Update → Today's Entry</span></button>
+<button class="alt" style="width:100%" onclick="show('homes')"><span data-i18n="myHomes">Update Homes for Delivery</span></button>
+<div id="dashShop"></div>
+<div id="dashToday"></div>
+<hr>
+<h3 data-i18n="searchCustomer">Search Customer</h3>
+<label><span data-i18n="searchByName">Search by customer name</span><input id="custSearch" data-i18n-ph="phSearchName" placeholder="Type customer name..." oninput="renderCustSearch()"></label>
+<div id="custResults"></div>
+<div id="dashSummary"></div>
+<div id="outList"></div>
+</section>
+
+<section id="view-today" class="card">
+<h2 id="todayTitle" data-i18n="todaysDelivery">Today's Delivery</h2>
+<p class="muted" data-i18n="todayNote1">Default litres are already filled. Only change Absent or Extra. Then tap that home's Save button.</p>
+<button style="width:100%" onclick="saveAllToday()" id="saveAllBtn">Save All</button>
+<p id="undoBar"></p>
+<div id="todayList"></div>
+<p class="muted" data-i18n="todayNote2">Every home has its own Save button — save each home separately.</p>
+</section>
+
+<section id="view-homes" class="card hidden">
+<h2 data-i18n="homesCust">Homes / Customers</h2>
+<input id="searchHome" data-i18n-ph="phSearchHome" placeholder="Search home..." oninput="renderHomes()">
+<div id="homeList"></div>
+<h3 data-i18n="addHomeTitle">Add New Home</h3>
+<label><span data-i18n="homeName">Home name</span><input id="cName" data-i18n-ph="phHomeEg" placeholder="e.g. Ahmed Bhai – House 12"></label>
+<label><span data-i18n="phoneOpt">Phone (optional)</span><input id="cPhone"></label>
+<label><span data-i18n="addressOpt">Address / street (optional)</span><input id="cAddr" data-i18n-ph="phAddrEg" placeholder="Street 3, blue gate"></label>
+<label><span data-i18n="noteL">Note (optional)</span><input id="cNote" data-i18n-ph="notePh" placeholder="e.g. Leave milk at the gate, ring the bell twice"></label>
+<h3 class="grp-h">🐄 <span data-i18n="cowGrp">Cow Milk</span></h3>
+<label><span data-i18n="cowLit">Cow Morning Litres</span><input id="cLitres" type="number" step="0.5" value="1"></label>
+<label><span data-i18n="eveLit">Cow Evening Litres</span><input id="cEveLit" type="number" step="0.5" value="0"></label>
+<label><span data-i18n="ratePerLitre">Rate per Litre (Rs)</span><input id="cRate" type="number" step="1"></label>
+<h3 class="grp-h">🐃 <span data-i18n="buffalo">Buffalo Milk</span></h3>
+<label><span data-i18n="bufLitres">Buffalo Morning Litres</span><input id="cBufLit" type="number" step="0.5" value="0"></label>
+<label><span data-i18n="bufEveL">Buffalo Evening Litres</span><input id="cBufEve" type="number" step="0.5" value="0"></label>
+<label><span data-i18n="bufRate">Buffalo Rate (Rs/L)</span><input id="cBufRate" type="number" step="1"></label>
+<label><span data-i18n="openingBal">Opening Balance (Rs)</span><input id="cOpening" type="number" value="0"></label>
+<label><span data-i18n="cycle">Billing Cycle</span><select id="cCycle"><option value="month" data-i18n="cycMonth">Monthly</option><option value="d10" data-i18n="cyc10">Every 10 Days</option><option value="half" data-i18n="cycHalf">Half Month (15 Days)</option></select></label>
+<button onclick="addCustomer()" data-i18n="addHome">Add Home</button>
+<p id="homeMsg"></p>
+</section>
+
+<section id="view-edithome" class="card hidden">
+<h2 data-i18n="editHomeT">Edit Home</h2>
+<label><span data-i18n="homeName">Home name</span><input id="eName"></label>
+<label><span data-i18n="phoneOpt">Phone (optional)</span><input id="ePhone"></label>
+<label><span data-i18n="addressOpt">Address / street (optional)</span><input id="eAddr"></label>
+<label><span data-i18n="noteL">Note (optional)</span><input id="eNote" data-i18n-ph="notePh" placeholder="e.g. Leave milk at the gate, ring the bell twice"></label>
+<h3 class="grp-h">🐄 <span data-i18n="cowGrp">Cow Milk</span></h3>
+<label><span data-i18n="cowLit">Cow Morning Litres</span><input id="eLitres" type="number" step="0.5"></label>
+<label><span data-i18n="eveLit">Cow Evening Litres</span><input id="eEveLit" type="number" step="0.5"></label>
+<label><span data-i18n="ratePerLitre">Rate per Litre (Rs)</span><input id="eRate" type="number" step="1"></label>
+<h3 class="grp-h">🐃 <span data-i18n="buffalo">Buffalo Milk</span></h3>
+<label><span data-i18n="bufLitres">Buffalo Morning Litres</span><input id="eBufLit" type="number" step="0.5"></label>
+<label><span data-i18n="bufEveL">Buffalo Evening Litres</span><input id="eBufEve" type="number" step="0.5"></label>
+<label><span data-i18n="bufRate">Buffalo Rate (Rs/L)</span><input id="eBufRate" type="number" step="1"></label>
+<label><span data-i18n="openingBal">Opening Balance (Rs)</span><input id="eOpening" type="number"></label>
+<label><span data-i18n="cycle">Billing Cycle</span><select id="eCycle"><option value="month" data-i18n="cycMonth">Monthly</option><option value="d10" data-i18n="cyc10">Every 10 Days</option><option value="half" data-i18n="cycHalf">Half Month (15 Days)</option></select></label>
+<button style="width:100%" onclick="saveHomeEdit()" data-i18n="saveBtn">Save</button>
+<button class="alt" style="width:100%" onclick="show('homes')" data-i18n="cancel">Cancel</button>
+</section>
+
+<section id="view-detail" class="card hidden"></section>
+<section id="view-bill" class="card hidden"></section>
+
+<section id="view-payments" class="card hidden">
+<h2 data-i18n="payments">Payments</h2>
+<div id="paySummary"></div>
+<label><span data-i18n="selectHome">Select Home</span><select id="payCustomer" onchange="renderPayments()"></select></label>
+<div id="selSummary"></div>
+<label><span data-i18n="amountReceived">Amount Received (Rs)</span><input id="payAmount" type="number"></label>
+<label><span data-i18n="date">Date</span><input id="payDate" type="date"></label>
+<label><span data-i18n="noteOpt">Note (optional)</span><input id="payNote" data-i18n-ph="phNoteEg" placeholder="e.g. Part payment, rest next week"></label>
+<label><span data-i18n="payMethod">Payment Method</span><select id="payMethod"></select></label>
+<button onclick="addPayment()" id="payAddBtn" data-i18n="addPayment">Add Payment</button>
+<p id="payEditBar"></p>
+<div id="payList"></div>
+</section>
+
+<section id="view-settings" class="card hidden">
+<h2 data-i18n="settings">Settings</h2>
+<label><span data-i18n="defaultRate">Default Rate per Litre (Rs)</span><input id="sRate" type="number"></label>
+<label><span data-i18n="plan">Plan</span><select id="sPlan"><option value="free" data-i18n="planFree">Free — up to 15 homes</option><option value="paid" data-i18n="planPaid">Paid Rs 1000/month — up to 300 homes</option></select></label>
+<p class="muted" data-i18n="prodNote">In production, set Paid only after payment is confirmed (Stripe / JazzCash / EasyPaisa — see README-DEPLOY.md).</p>
+<button style="width:100%" onclick="saveSettings()" data-i18n="saveSettings">Save Settings</button>
+<button class="alt" style="width:100%" onclick="exportData()" data-i18n="exportBackup">Export Backup (JSON)</button>
+<button class="alt" style="width:100%" onclick="document.getElementById('restoreFile').click()" data-i18n="restoreBtn">Restore Backup (JSON file)</button>
+<input type="file" id="restoreFile" accept=".json,application/json" style="display:none" onchange="doRestore(event)">
+<button class="alt" style="width:100%" onclick="exportCSV()" data-i18n="csvBtn">Export Month (CSV)</button>
+<hr>
+<h3 data-i18n="autoRec">Auto-record Daily Entry</h3>
+<p class="muted" data-i18n="autoRecNote">When ON, opening the app fills today's entry at each home's usual litres. You can change it in Today.</p>
+<label><input type="checkbox" id="sAutoRec" style="width:auto" onchange="saveAutoRec()"> <span data-i18n="autoRec">Auto-record Daily Entry</span></label>
+<h3 data-i18n="reminderT">Entry Reminder</h3>
+<p class="muted" data-i18n="reminderNote">Daily reminder to record entries (Android app only)</p>
+<label><span data-i18n="remTime">Reminder Time</span><input id="sRemTime" type="time" value="07:00"></label>
+<label><input type="checkbox" id="sRemind" style="width:auto"> <span data-i18n="reminderT">Entry Reminder</span></label>
+<button class="alt" style="width:100%" onclick="saveReminder()" data-i18n="saveBtn">Save</button>
+<h3 data-i18n="autoBackupT">Auto Backup</h3>
+<p id="autoBkInfo" class="muted"></p>
+<button class="alt" style="width:100%" onclick="restoreAuto()" data-i18n="restoreAuto">Restore Auto Backup</button>
+<hr>
+<h3 data-i18n="account">Account</h3>
+<p id="acctInfo" class="muted"></p>
+<label><span data-i18n="loginUsername">Login Username</span><input id="acctUser"></label>
+<button class="alt" style="width:100%" onclick="changeUsername()" data-i18n="saveUsername">Save Username</button>
+<p id="auMsg"></p>
+<h3 data-i18n="changePw">Change Password</h3>
+<label><span data-i18n="currentPw">Current Password</span><input id="cpOld" type="password"></label>
+<label><span data-i18n="newPassword">New Password</span><input id="cpNew" type="password" data-i18n-ph="phMin4" placeholder="At least 4 characters"></label>
+<label><span data-i18n="confirmNewPw">Confirm New Password</span><input id="cpNew2" type="password"></label>
+<button style="width:100%" onclick="changePassword()" data-i18n="changePw">Change Password</button>
+<p id="cpMsg"></p>
+<hr>
+<button class="warn" style="width:100%" onclick="logout()" data-i18n="logout">Logout</button>
+<button class="alt" style="width:100%" onclick="openAdminFromApp()" data-i18n="adminPanelBtn">Admin Panel</button>
+</section>
+</div>
+
+<div id="confirmModal" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;display:none;align-items:center;justify-content:center;padding:20px">
+ <div class="card" style="max-width:340px;width:100%;text-align:center;background:#fff">
+  <p id="confirmText" style="font-size:17px"></p>
+  <button class="warn" style="width:100%" id="confirmYes" data-i18n="yesDelete">Yes, Delete</button>
+  <button class="alt" style="width:100%" id="confirmNo" data-i18n="cancel">Cancel</button>
+ </div>
+</div>
+<section id="view-legal" class="card hidden">
+<h2 id="legalTitle"></h2>
+<div id="legalBody"></div>
+<button class="alt" style="width:100%" onclick="closeLegal()" data-i18n="back">Back</button>
+</section>
+
+<footer>
+<a href="#" onclick="openLegal('about');return false" data-i18n="about">About</a> · <a href="#" onclick="openLegal('privacy');return false" data-i18n="privacy">Privacy Policy</a> · <a href="#" onclick="openLegal('terms');return false" data-i18n="terms">Terms</a> · <a href="#" onclick="openLegal('contact');return false" data-i18n="contact">Contact</a>
+<p class="muted" data-i18n="tagline">Milk Delivery Record — clear records, no disputes.</p>
+</footer>
+
+<script>
+
+window.addEventListener('error',function(e){try{localStorage.setItem('mdr_lasterror',''+(e.message||'error'));var b=document.getElementById('errBar');if(b){b.textContent='\u26A0 '+(e.message||'error');b.classList.remove('hidden')}}catch(x){}});
+let lang=localStorage.getItem('mdr_lang')||'en';
+let confirmCb=null;
+function askConfirm(msg,cb,yesLabel){document.getElementById('confirmText').textContent=msg;document.getElementById('confirmYes').textContent=yesLabel||tt('yesDelete');confirmCb=cb;document.getElementById('confirmModal').style.display='flex'}
+function enhanceEyes(){
+ document.querySelectorAll('input[type="password"]').forEach(inp=>{
+  if(inp.dataset&&inp.dataset.eye)return; if(inp.dataset)inp.dataset.eye='1';
+  if(inp.parentElement&&inp.parentElement.classList.contains('pw-wrap'))return;
+  const wrap=document.createElement('span');wrap.className='pw-wrap';
+  inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+  const btn=document.createElement('button');btn.type='button';btn.className='alt pw-eye';btn.textContent='👁';btn.setAttribute('aria-label','Show password');
+  btn.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';btn.textContent=show?'🙈':'👁'};
+  wrap.appendChild(btn);
+ });
+}
+function wireConfirm(){const y=document.getElementById('confirmYes'),n=document.getElementById('confirmNo');if(!y)return;y.onclick=()=>{document.getElementById('confirmModal').style.display='none';const cb=confirmCb;confirmCb=null;if(cb)cb()};n.onclick=()=>{document.getElementById('confirmModal').style.display='none';confirmCb=null}}
+
+const L={
+en:{dashboard:'Dashboard',today:'Today',homes:'Homes',payments:'Payments',settings:'Settings',loginTitle:'Seller Login / Sign Up',signup:'Sign Up (New Seller)',login:'Login',contSeller:"Update \u2192 Today's Entry",myHomes:'Update Homes for Delivery',purchaser:'Purchaser / Home',openRecord:'Open Record',homesCust:'Homes / Customers',addHomeTitle:'Add New Home',addHome:'Add Home',addPayment:'Add Payment',saveSettings:'Save Settings',logout:'Logout',present:'Present',absent:'Absent',save:'Save',saved:'Saved',balance:'Balance',paid:'Paid',received:'Received',thisMonth:'This Month',paymentsOf:'Payments of',noPayments:'No payments yet for this home.',present:'Present',absent:'Absent',save:'Save',saved:'Saved',balance:'Balance',paid:'Paid',received:'Received',thisMonth:'This Month',paymentsOf:'Payments of',noPayments:'No payments yet for this home.',litres:'Litres',
+username:'Username',password:'Password',forgot:'Forgot Password?',resetTitle:'Reset Password',userOrPhone:'Username or Registered Phone Number',shopExact:'Shop / Seller Name (exactly as signed up)',newPassword:'New Password',resetBtn:'Reset Password',newSellerQ:'New seller?',createAccount:'Create an account — Sign Up',adminLogin:'Admin Login',adminUser:'Admin Username',adminPass:'Admin Password',loginAsAdmin:'Login as Admin',back:'← Back',adminPanelSellers:'Admin Panel — Sellers',changeAdminPw:'Change Admin Password',currentAdminPw:'Current Admin Password',newAdminPw:'New Admin Password',adminLogout:'Admin Logout',signupTitle:'Sign Up (New Seller)',shopSeller:'Shop / Seller Name',phoneNumber:'Phone Number',usernameForLogin:'Username (for Login)',signupBtn:'Sign Up',planNote:'Free plan: up to 15 homes. Paid plan: Rs 1000/month, up to 300 homes.',alreadyAccount:'Already have an account?',goLogin:'Go to Login',searchCustomer:'Search Customer',searchByName:'Search by customer name',todaysDelivery:"Today's Delivery",todayNote1:"Default litres are already filled. Only change Absent or Extra. Then tap that home's Save button.",todayNote2:'Every home has its own Save button — save each home separately.',dailyLitres:'Daily Litres',ratePerLitre:'Rate per Litre (Rs)',phoneOpt:'Phone (optional)',homeName:'Home name',addressOpt:'Address / street (optional)',selectHome:'Select Home',amountReceived:'Amount Received (Rs)',date:'Date',noteOpt:'Note (optional)',defaultRate:'Default Rate per Litre (Rs)',plan:'Plan',planFree:'Free — up to 15 homes',planPaid:'Paid Rs 1000/month — up to 300 homes',prodNote:'In production, set Paid only after payment is confirmed (Stripe / JazzCash / EasyPaisa — see README-DEPLOY.md).',exportBackup:'Export Backup (JSON)',account:'Account',loginUsername:'Login Username',saveUsername:'Save Username',changePw:'Change Password',currentPw:'Current Password',confirmNewPw:'Confirm New Password',adminPanelBtn:'Admin Panel',yesDelete:'Yes, Delete',cancel:'Cancel',about:'About',privacy:'Privacy Policy',terms:'Terms',contact:'Contact',tagline:'Milk Delivery Record — clear records, no disputes.',advertisement:'Advertisement',
+phUsername:'Username you set at sign up',phPassword:'Password',phUserOrPhone:'Username or 03xx-xxxxxxx',phShopEg:'e.g. Ahmed Dairy',phMin4:'At least 4 characters',phUsernameEg:'e.g. ahmeddairy — no spaces',phSearchName:'Type customer name...',phSearchHome:'Search home...',phHomeEg:'e.g. Ahmed Bhai – House 12',phAddrEg:'Street 3, blue gate',phNoteEg:'e.g. Part payment, rest next week',
+daily:'daily',copyLink:'Copy Customer Link',deleteBtn:'Delete',noHomes:'No homes yet.',noHomesAdd:'No homes yet. Add homes first.',shareRecord:'Share Record',shareWhats:'Share on WhatsApp',backHomes:'← Back to Homes',deleteHome:'Delete This Home',milk:'Milk',rate:'Rate',amount:'Amount',noMilk:'No milk',noEntries:'No entries this month',noCustomerFound:'No customer found with this name.',loginFirst:'Login as seller first.',loggedInAs:'Logged in:',usernameWord:'Username:',totalSellers:'Total sellers:',freeWord:'Free',membership:'Membership / Plan',saveMembership:'Save Membership',newPwForSeller:'New Password for this Seller',setNewPw:'Set new password',resetSellerPw:'Reset Seller Password',activate:'Activate Account',deactivate:'Deactivate Account',deleteSeller:'Delete Seller Account',activeW:'Active',disabledW:'DISABLED',phoneWord:'Phone:',
+msgFillAll:'Fill shop, phone, username and password',msgUserRules:'Username must be at least 3 characters: letters, numbers, dot or underscore only — no spaces.',msgPhoneReg:'This phone is already registered. Login instead.',msgUserTaken:'This username is taken. Choose another.',msgWrongCreds:'Wrong username or password',msgDisabled:'This account is disabled by the admin.',msgNoAccount:'No account found with this username / phone number.',msgShopMismatch:'Shop name does not match this account.',msgPwShort:'New password must be at least 4 characters.',msgResetDone:'Password reset done ✓ — now login with the new password.',msgCurrentWrong:'Current password is wrong.',msgPwMismatch:'New passwords do not match.',msgPwChanged:'Password changed ✓ — use the new password at next login.',msgUserSaved:'Username saved ✓ — login with:',msgSaved:'Saved ✓',msgSelectHomeAmt:'Select home and amount',msgHomeNameReq:'Enter home name',msgFreeLimit:'Free limit reached (15 homes). Upgrade to Paid (Rs 1000/month) in Settings.',msgHomeAdded:'Home added ✓',msgWrongAdminUser:'Wrong admin username. Default is:',msgWrongAdminPw:'Wrong admin password.',msgAdminPwWrong:'Current admin password is wrong.',msgAdminPwChanged:'Admin password changed ✓',msgMembershipUpdated:'Membership updated:',msgIsNow:'is now',msgPwResetFor:'Password reset for',msgSellerLogsIn:'seller logs in with the new password.',delHomeQ:'Delete',delHomeQ2:'? All milk entries and payments of this home will also be deleted. This cannot be undone.',delPayQ:'Delete this payment of',delEntryQ:'Delete the milk entry of',delSellerQ:'Delete seller account',delSellerQ2:'? ALL its homes, milk entries and payments will be deleted. This cannot be undone.',recordBy:'Record by Milk Delivery Record',shareTitle:'Milk Record',copiedPaste:'Record copied — paste it in WhatsApp or any app to send to the customer.',custLinkCopied:'Customer link copied:',fullRecord:'Full record:',customerW:'Customer:',milkW:'Milk:',noSellers:'No sellers yet.',totalW:'Total:',morning:'Morning',evening:'Evening',prevBalance:'Previous Balance',curMonth:'Current Month',totalBal:'Total Balance',totalDue:'Total Due',outstanding:'Outstanding Payments',remind:'Remind on WhatsApp',remHello:'Assalam-o-Alaikum! This is a payment reminder from',remYour:'Your milk balance is',remPlease:'Please clear it soon. Thank you!',calendar:'Calendar View',editHomeT:'Edit Home',payMethod:'Payment Method',mCash:'Cash',mJazz:'JazzCash',mEasy:'Easypaisa',mBank:'Bank',mOther:'Other',buffalo:'Buffalo Milk',bufShort:'Buffalo',cowL:'Cow',cowLit:'Cow Morning Litres',cowGrp:'Cow Milk',bufLitres:'Buffalo Morning Litres',eveLit:'Cow Evening Litres',bufEveL:'Buffalo Evening Litres',bufRate:'Buffalo Rate (Rs/L)',sendBillWA:'Send Bill on WhatsApp',cycle:'Billing Cycle',cycMonth:'Monthly',cyc10:'Every 10 Days',cycHalf:'Half Month (15 Days)',billPeriod:'Bill Period',autoRec:'Auto-record Daily Entry',autoRecNote:'When ON, opening the app fills today\u2019s entry at each home\u2019s usual litres. You can change it in Today.',reminderT:'Entry Reminder',reminderNote:'Daily reminder to record entries (Android app only)',remTime:'Reminder Time',autoBackupT:'Auto Backup',lastAuto:'Last auto backup',restoreAuto:'Restore Auto Backup',noAuto:'No auto backup yet',dPlan:'Plan',dFree:'Free',dPaidPlan:'Paid (Rs 1000/month)',dToday:'Today\u2019s Summary',dEntered:'Entered today',dMorning:'Morning',dEvening:'Evening',dTodayAmount:'Today\u2019s amount',dMonthLitres:'Litres this month',dCharges:'Extra charges / discounts',dPrevTotal:'Previous balance (all homes)',dHomesDue:'Homes with balance due',pauseTitle:'Pause / Vacation Days',addPause:'Add Pause',paused:'Paused',fromD:'From',toD:'To',openingBal:'Opening Balance (Rs)',noteL:'Note (optional)',notePh:'e.g. Leave milk at the gate, ring the bell twice',saveBtn:'Save',extraTitle:'Extra Charges / Discount',extraDesc:'Description (e.g. Bottle deposit)',extraAmt:'Amount Rs (minus for discount)',addExtra:'Add',billBtn:'Monthly Bill (PDF)',billTitle:'Monthly Milk Bill',billNo:'Bill No.',printPdf:'Print / Save as PDF',restoreBtn:'Restore Backup (JSON file)',importWarn:'Restore will REPLACE all current data with the backup file data.',csvBtn:'Export Month (CSV)',editBtn:'Edit',saveEditBtn:'Save Edited Payment',cancelEdit:'Cancel Edit',editingPay:'Editing payment — change and tap Save Edited Payment',allSaved:'All saved ✓',undo:'Undo Last Save',noHomesPay:'No homes yet. Add a home first.',codeNotFound:'Code not found on this device. Ask your seller for your record link.'},
+ur:{dashboard:'ڈیش بورڈ',today:'آج',homes:'گھر',payments:'ادائیگیاں',settings:'ترتیبات',loginTitle:'بیچنے والے کا لاگ ان / سائن اپ',signup:'سائن اپ (نیا بیچنے والا)',login:'لاگ ان',contSeller:'اپ ڈیٹ → آج کا اندراج',myHomes:'ڈیلیوری کے لیے گھر اپ ڈیٹ کریں',purchaser:'خریدار / گھر',openRecord:'ریکارڈ کھولیں',homesCust:'گھر / کسٹمر',addHomeTitle:'نیا گھر شامل کریں',addHome:'گھر شامل کریں',addPayment:'ادائیگی شامل کریں',saveSettings:'ترتیبات محفوظ کریں',logout:'لاگ آؤٹ',present:'حاضر',absent:'غیر حاضر',save:'محفوظ کریں',saved:'محفوظ ہو گیا',balance:'بقایا',paid:'ادا شدہ',received:'موصول',thisMonth:'اس مہینے',paymentsOf:'کی ادائیگیاں',noPayments:'اس گھر کی ابھی کوئی ادائیگی نہیں۔',present:'حاضر',absent:'غیر حاضر',save:'محفوظ کریں',saved:'محفوظ ہو گیا',balance:'بقایا',paid:'ادا شدہ',received:'موصول',thisMonth:'اس مہینے',paymentsOf:'کی ادائیگیاں',noPayments:'اس گھر کی ابھی کوئی ادائیگی نہیں۔',litres:'لیٹر',
+username:'صارف نام',password:'پاس ورڈ',forgot:'پاس ورڈ بھول گئے؟',resetTitle:'پاس ورڈ ری سیٹ کریں',userOrPhone:'صارف نام یا رجسٹرڈ فون نمبر',shopExact:'دکان / بیچنے والے کا نام (بالکل ویسا جیسا سائن اپ میں لکھا تھا)',newPassword:'نیا پاس ورڈ',resetBtn:'پاس ورڈ ری سیٹ کریں',newSellerQ:'نئے بیچنے والے؟',createAccount:'اکاؤنٹ بنائیں — سائن اپ',adminLogin:'ایڈمن لاگ ان',adminUser:'ایڈمن صارف نام',adminPass:'ایڈمن پاس ورڈ',loginAsAdmin:'ایڈمن کے طور پر لاگ ان',back:'واپس',adminPanelSellers:'ایڈمن پینل — بیچنے والے',changeAdminPw:'ایڈمن پاس ورڈ تبدیل کریں',currentAdminPw:'موجودہ ایڈمن پاس ورڈ',newAdminPw:'نیا ایڈمن پاس ورڈ',adminLogout:'ایڈمن لاگ آؤٹ',signupTitle:'سائن اپ (نیا بیچنے والا)',shopSeller:'دکان / بیچنے والے کا نام',phoneNumber:'فون نمبر',usernameForLogin:'صارف نام (لاگ ان کے لیے)',signupBtn:'سائن اپ',planNote:'مفت پلان: 15 گھروں تک۔ پیڈ پلان: 1000 روپے ماہانہ، 300 گھروں تک۔',alreadyAccount:'پہلے سے اکاؤنٹ ہے؟',goLogin:'لاگ ان پر جائیں',searchCustomer:'کسٹمر تلاش کریں',searchByName:'کسٹمر کے نام سے تلاش کریں',todaysDelivery:'آج کی ترسیل',todayNote1:'ڈیفالٹ لیٹر پہلے سے بھرے ہیں۔ صرف غیر حاضر یا اضافی تبدیل کریں۔ پھر اس گھر کا «محفوظ کریں» بٹن دبائیں۔',todayNote2:'ہر گھر کا اپنا «محفوظ کریں» بٹن ہے — ہر گھر کو الگ محفوظ کریں۔',dailyLitres:'روزانہ لیٹر',ratePerLitre:'فی لیٹر قیمت (روپے)',phoneOpt:'فون (اختیاری)',homeName:'گھر کا نام',addressOpt:'پتہ / گلی (اختیاری)',selectHome:'گھر منتخب کریں',amountReceived:'موصول رقم (روپے)',date:'تاریخ',noteOpt:'نوٹ (اختیاری)',defaultRate:'ڈیفالٹ فی لیٹر قیمت (روپے)',plan:'پلان',planFree:'مفت — 15 گھروں تک',planPaid:'پیڈ — 1000 روپے/مہینہ — 300 گھروں تک',prodNote:'اصل استعمال میں، ادائیگی کی تصدیق کے بعد ہی پیڈ منتخب کریں۔',exportBackup:'بیک اپ ڈاؤن لوڈ کریں (JSON)',account:'اکاؤنٹ',loginUsername:'لاگ ان صارف نام',saveUsername:'صارف نام محفوظ کریں',changePw:'پاس ورڈ تبدیل کریں',currentPw:'موجودہ پاس ورڈ',confirmNewPw:'نئے پاس ورڈ کی تصدیق کریں',adminPanelBtn:'ایڈمن پینل',yesDelete:'ہاں، ڈیلیٹ کریں',cancel:'منسوخ کریں',about:'ہمارے بارے میں',privacy:'رازداری کی پالیسی',terms:'شرائط',contact:'رابطہ',tagline:'دودھ ڈیلیوری ریکارڈ — صاف حساب، کوئی جھگڑا نہیں۔',advertisement:'اشتہار',
+phUsername:'سائن اپ میں رکھا گیا صارف نام',phPassword:'پاس ورڈ',phUserOrPhone:'صارف نام یا رجسٹرڈ فون نمبر',phShopEg:'مثلاً احمد ڈیری',phMin4:'کم از کم 4 حروف',phUsernameEg:'مثلاً ahmeddairy (بغیر خالی جگہ)',phSearchName:'کسٹمر کا نام لکھیں',phSearchHome:'گھر تلاش کریں',phHomeEg:'مثلاً احمد بھائی – مکان 12',phAddrEg:'گلی 3، نیلا گیٹ',phNoteEg:'مثلاً آدھی ادائیگی، باقی اگلے ہفتے',
+daily:'روزانہ',copyLink:'کسٹمر لنک کاپی کریں',deleteBtn:'ڈیلیٹ کریں',noHomes:'ابھی کوئی گھر نہیں۔',noHomesAdd:'ابھی کوئی گھر نہیں۔ پہلے گھر شامل کریں۔',shareRecord:'ریکارڈ شیئر کریں',shareWhats:'واٹس ایپ پر شیئر کریں',backHomes:'گھروں پر واپس',deleteHome:'یہ گھر ڈیلیٹ کریں',milk:'دودھ',rate:'قیمت',amount:'رقم',noMilk:'دودھ نہیں آیا',noEntries:'اس مہینے کوئی انٹری نہیں',noCustomerFound:'اس نام کا کوئی کسٹمر نہیں ملا۔',loginFirst:'پہلے بیچنے والے کے طور پر لاگ ان کریں۔',loggedInAs:'لاگ ان:',usernameWord:'صارف نام:',totalSellers:'کل بیچنے والے:',freeWord:'مفت',membership:'ممبرشپ / پلان',saveMembership:'ممبرشپ محفوظ کریں',newPwForSeller:'اس بیچنے والے کے لیے نیا پاس ورڈ',setNewPw:'نیا پاس ورڈ لکھیں',resetSellerPw:'بیچنے والے کا پاس ورڈ ری سیٹ کریں',activate:'اکاؤنٹ فعال کریں',deactivate:'اکاؤنٹ غیر فعال کریں',deleteSeller:'بیچنے والے کا اکاؤنٹ ڈیلیٹ کریں',activeW:'فعال',disabledW:'غیر فعال',phoneWord:'فون:',
+msgFillAll:'دکان، فون، صارف نام اور پاس ورڈ بھریں',msgUserRules:'صارف نام کم از کم 3 حروف کا ہو: صرف حروف، نمبر، ڈاٹ یا انڈر اسکور — اسپیس نہیں۔',msgPhoneReg:'یہ فون پہلے سے رجسٹرڈ ہے۔ لاگ ان کریں۔',msgUserTaken:'یہ صارف نام لیا جا چکا ہے۔ دوسرا منتخب کریں۔',msgWrongCreds:'غلط صارف نام یا پاس ورڈ',msgDisabled:'یہ اکاؤنٹ ایڈمن نے بند کر دیا ہے۔',msgNoAccount:'اس صارف نام / فون نمبر کا کوئی اکاؤنٹ نہیں ملا۔',msgShopMismatch:'دکان کا نام اس اکاؤنٹ سے نہیں ملتا۔',msgPwShort:'نیا پاس ورڈ کم از کم 4 حروف کا ہو۔',msgResetDone:'پاس ورڈ ری سیٹ ہو گیا ✓ — اب نئے پاس ورڈ سے لاگ ان کریں۔',msgCurrentWrong:'موجودہ پاس ورڈ غلط ہے۔',msgPwMismatch:'نئے پاس ورڈ آپس میں نہیں ملتے۔',msgPwChanged:'پاس ورڈ تبدیل ہو گیا ✓ — اگلی بار نئے پاس ورڈ سے لاگ ان کریں۔',msgUserSaved:'صارف نام محفوظ ہو گیا ✓ — اس سے لاگ ان کریں:',msgSaved:'محفوظ ہو گیا ✓',msgSelectHomeAmt:'گھر اور رقم منتخب کریں',msgHomeNameReq:'گھر کا نام لکھیں',msgFreeLimit:'مفت حد پوری ہو گئی (15 گھر)۔ مزید گھروں کے لیے ترتیبات میں پیڈ پلان (1000 روپے ماہانہ) منتخب کریں۔',msgHomeAdded:'گھر شامل ہو گیا ✓',msgWrongAdminUser:'غلط ایڈمن صارف نام۔ ڈیفالٹ ہے:',msgWrongAdminPw:'غلط ایڈمن پاس ورڈ۔',msgAdminPwWrong:'موجودہ ایڈمن پاس ورڈ غلط ہے۔',msgAdminPwChanged:'ایڈمن پاس ورڈ تبدیل ہو گیا ✓',msgMembershipUpdated:'ممبرشپ اپ ڈیٹ ہو گئی:',msgIsNow:'اب ہے',msgPwResetFor:'پاس ورڈ ری سیٹ ہو گیا:',msgSellerLogsIn:'بیچنے والا نئے پاس ورڈ سے لاگ ان کرے گا۔',delHomeQ:'ڈیلیٹ کریں',delHomeQ2:'؟ اس گھر کی تمام دودھ انٹریاں اور ادائیگیاں بھی ڈیلیٹ ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔',delPayQ:'یہ ادائیگی ڈیلیٹ کریں',delEntryQ:'اس تاریخ کی دودھ انٹری ڈیلیٹ کریں:',delSellerQ:'بیچنے والے کا اکاؤنٹ ڈیلیٹ کریں',delSellerQ2:'؟ اس کے تمام گھر، دودھ انٹریاں اور ادائیگیاں ڈیلیٹ ہو جائیں گی۔ یہ واپس نہیں ہو سکتا۔',recordBy:'ریکارڈ: دودھ ڈیلیوری ریکارڈ',shareTitle:'دودھ ریکارڈ',copiedPaste:'ریکارڈ کاپی ہو گیا — واٹس ایپ یا کسی بھی ایپ میں پیسٹ کر کے کسٹمر کو بھیجیں۔',custLinkCopied:'کسٹمر لنک کاپی ہو گیا:',fullRecord:'مکمل ریکارڈ:',customerW:'کسٹمر:',milkW:'دودھ:',noSellers:'ابھی کوئی بیچنے والا نہیں۔',totalW:'کل:',morning:'صبح',evening:'شام',prevBalance:'پچھلا بقایا',curMonth:'موجودہ مہینہ',totalBal:'کل بقایا',totalDue:'کل واجب الادا',outstanding:'واجب الادا ادائیگیاں',remind:'واٹس ایپ پر یاد دہانی',remHello:'السلام علیکم! یہ ادائیگی کی یاد دہانی ہے:',remYour:'آپ کا دودھ کا بقایا ہے',remPlease:'براہ کرم جلد ادا کریں۔ شکریہ!',calendar:'کیلنڈر',editHomeT:'گھر میں تبدیلی',payMethod:'ادائیگی کا طریقہ',mCash:'نقد',mJazz:'جاز کیش',mEasy:'ایزی پیسہ',mBank:'بینک',mOther:'دیگر',buffalo:'بھینس کا دودھ',bufShort:'بھینس',cowL:'گائے',cowLit:'گائے — صبح (لیٹر)',cowGrp:'گائے کا دودھ',bufLitres:'بھینس — صبح (لیٹر)',eveLit:'گائے — شام (لیٹر)',bufEveL:'بھینس — شام (لیٹر)',bufRate:'بھینس کی فی لیٹر قیمت (روپے)',sendBillWA:'بل واٹس ایپ پر بھیجیں',cycle:'بل کا دورانیہ',cycMonth:'ماہانہ',cyc10:'ہر 10 دن',cycHalf:'آدھا مہینہ (15 دن)',billPeriod:'بل کی مدت',autoRec:'روزانہ اندراج خودکار',autoRecNote:'آن ہو تو ایپ کھولتے ہی آج کا اندراج ہر گھر کے معمول کے لیٹر سے بھر جاتا ہے۔ آج والے صفحے میں بدل سکتے ہیں۔',reminderT:'اندراج کی یاد دہانی',reminderNote:'روزانہ اندراج کی یاد دہانی (صرف اینڈرائیڈ ایپ)',remTime:'یاد دہانی کا وقت',autoBackupT:'خودکار بیک اپ',lastAuto:'آخری خودکار بیک اپ',restoreAuto:'خودکار بیک اپ بحال کریں',noAuto:'ابھی کوئی خودکار بیک اپ نہیں',dPlan:'پلان',dFree:'مفت',dPaidPlan:'ادا شدہ (1000 روپے/مہینہ)',dToday:'آج کا خلاصہ',dEntered:'آج درج ہوئے',dMorning:'صبح',dEvening:'شام',dTodayAmount:'آج کی رقم',dMonthLitres:'اس مہینے کے لیٹر',dCharges:'اضافی چارجز / رعایت',dPrevTotal:'کل پچھلا بقایا (تمام گھر)',dHomesDue:'بقایا والے گھر',pauseTitle:'چھٹی / وقفے کے دن',addPause:'وقفہ شامل کریں',paused:'وقفہ',fromD:'سے',toD:'تک',openingBal:'بقایا (روپے)',noteL:'نوٹ (اختیاری)',notePh:'مثلاً دودھ گیٹ پر رکھیں، گھنٹی دو بار بجائیں',saveBtn:'محفوظ کریں',extraTitle:'اضافی چارجز / رعایت',extraDesc:'تفصیل (مثلاً بوتل جمع)',extraAmt:'رقم (روپے) — رعایت کے لیے منفی رقم لکھیں',addExtra:'شامل کریں',billBtn:'ماہانہ بل (PDF)',billTitle:'ماہانہ دودھ بل',billNo:'بل نمبر',printPdf:'پرنٹ / PDF محفوظ کریں',restoreBtn:'بیک اپ بحال کریں (فائل سے)',importWarn:'بحالی سے موجودہ تمام ڈیٹا بیک اپ فائل کے ڈیٹا سے بدل جائے گا۔',csvBtn:'مہینے کی فہرست ڈاؤن لوڈ کریں',editBtn:'تبدیل کریں',saveEditBtn:'تبدیل شدہ ادائیگی محفوظ کریں',cancelEdit:'تبدیلی منسوخ کریں',editingPay:'ادائیگی تبدیل ہو رہی ہے — تبدیل کر کے محفوظ کریں',allSaved:'سب محفوظ ہو گیا ✓',undo:'آخری محفوظ واپس کریں',noHomesPay:'ابھی کوئی گھر نہیں۔ پہلے گھر شامل کریں۔',codeNotFound:'اس فون پر کوڈ نہیں ملا۔ اپنے بیچنے والے سے ریکارڈ کا لنک مانگیں۔'}};
+function tt(k){return (L[lang]&&L[lang][k])||L.en[k]||k}
+function applyLang(){document.documentElement.dir=(lang==='ur')?'rtl':'ltr';document.documentElement.lang=(lang==='ur')?'ur':'en';document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n');if(L[lang]&&L[lang][k])el.textContent=L[lang][k]});document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const k=el.getAttribute('data-i18n-ph');if(L[lang]&&L[lang][k])el.placeholder=L[lang][k]});const lb=document.getElementById('langBtn');if(lb)lb.textContent=(lang==='en')?'اردو':'EN';}
+let lastDetail=null;
+function toggleLang(){lang=(lang==='en')?'ur':'en';localStorage.setItem('mdr_lang',lang);applyLang();if(session){renderDash();if(currentView==='today')renderToday();if(currentView==='homes')renderHomes();if(currentView==='payments')renderPayments();if(currentView==='detail'&&lastDetail)openDetail(lastDetail);}const av=document.getElementById('view-admin');if(av&&!av.classList.contains('hidden')){renderAdmin();enhanceEyes();}}
+
+// ---------- Storage ----------
+const DBKEY='mdr_db_v1';
+let db=JSON.parse(localStorage.getItem(DBKEY)||'{"sellers":[]}');
+if(!db.admin){db.admin={user:'admin',pass:'admin123'};try{localStorage.setItem(DBKEY,JSON.stringify(db))}catch(e){}}
+if(db.sellers.some(s=>!s.user)){db.sellers.forEach(s=>{if(!s.user)s.user=s.phone});try{localStorage.setItem(DBKEY,JSON.stringify(db))}catch(e){}}
+let session=JSON.parse(localStorage.getItem('mdr_session')||'null');
+function saveDB(){try{const t=todayStr();if(db._autoDate!==t){db._autoDate=t;const clean=JSON.parse(JSON.stringify(db));clean._autoBackups=[];db._autoBackups=db._autoBackups||[];db._autoBackups.push({date:t,data:JSON.stringify(clean)});if(db._autoBackups.length>3)db._autoBackups=db._autoBackups.slice(-3)}}catch(e){}localStorage.setItem(DBKEY,JSON.stringify(db))}
+function restoreAuto(){const b=db._autoBackups||[];if(!b.length)return alert(tt('noAuto'));askConfirm(tt('restoreAuto')+' — '+b[b.length-1].date+'?',()=>{try{db=JSON.parse(b[b.length-1].data);localStorage.setItem(DBKEY,JSON.stringify(db));location.reload()}catch(e){alert('Error')}})}
+function fillSettings(){const s=seller();if(!s)return;const a=document.getElementById('sAutoRec');if(a)a.checked=!!s.autoRecord;const r=document.getElementById('sRemind');if(r)r.checked=!!s.remindOn;const rt=document.getElementById('sRemTime');if(rt)rt.value=s.remindTime||'07:00';const ai=document.getElementById('autoBkInfo');if(ai){const b=db._autoBackups||[];ai.textContent=b.length?tt('lastAuto')+': '+b[b.length-1].date:tt('noAuto')}}
+function saveAutoRec(){const s=seller();s.autoRecord=document.getElementById('sAutoRec').checked;saveDB()}
+function saveReminder(){const s=seller();s.remindOn=document.getElementById('sRemind').checked;s.remindTime=document.getElementById('sRemTime').value||'07:00';saveDB();if(window.AndroidNotify&&AndroidNotify.setReminder){const p=s.remindTime.split(':');AndroidNotify.setReminder(s.remindOn,(+p[0])*60+(+p[1]))}alert(tt('saved')+' ✓')}
+function autoFillToday(){const s=seller();if(!s||!s.autoRecord)return;const d=todayStr();let added=false;s.customers.filter(c=>c.active!==false).forEach(c=>{if(isPaused(c,d))return;if(!s.entries.find(e=>e.customerId===c.id&&e.date===d)){s.entries.push({customerId:c.id,date:d,litres:c.defaultLitres,eve:c.eveLit||0,rate:c.rate,blit:c.bufLit||0,beve:c.bufEve||0,brate:c.bufRate||c.rate,auto:true});added=true}});if(added)saveDB()}
+function seller(){const s=db.sellers.find(x=>x.phone===session);if(s){['customers','entries','payments','adjustments'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});s.buys=s.buys||[];s.buyEntries=s.buyEntries||[];s.buyPayments=s.buyPayments||[]}return s}
+function uid(){return Math.random().toString(36).slice(2,10)}
+function todayStr(d=new Date()){return d.toISOString().slice(0,10)}
+function monthKey(d=new Date()){return todayStr(d).slice(0,7)}
+function fmt(n){return 'Rs '+Number(n||0).toLocaleString('en-PK')}
+
+// ---------- Auth ----------
+function showAuth(which){
+ document.getElementById('view-login').classList.toggle('hidden',which!=='login');
+ document.getElementById('view-signup').classList.toggle('hidden',which!=='signup');
+ document.getElementById('view-admin-login').classList.add('hidden');
+ document.getElementById('view-admin').classList.add('hidden');
+}
+function validUser(u){return /^[A-Za-z0-9_.]{3,}$/.test(u)}
+function signup(){
+ const shop=authShop.value.trim(),phone=authPhone.value.trim(),user=authUser.value.trim(),pass=authPass.value;
+ if(!shop||!phone||!user||!pass)return alert(tt('msgFillAll'));
+ if(!validUser(user))return alert(tt('msgUserRules'));
+ if(db.sellers.find(s=>s.phone===phone))return alert(tt('msgPhoneReg'));
+ if(db.sellers.find(s=>(s.user||'').toLowerCase()===user.toLowerCase()))return alert(tt('msgUserTaken'));
+ db.sellers.push({shop,phone,user,pass,plan:'free',active:true,defaultRate:200,customers:[],entries:[],payments:[]});
+ session=phone;localStorage.setItem('mdr_session',JSON.stringify(session));saveDB();boot();
+}
+function login(){
+ const uname=liUser.value.trim(),pass=liPass.value;
+ const s=db.sellers.find(s=>((s.user||'').toLowerCase()===uname.toLowerCase()||s.phone===uname)&&s.pass===pass);
+ if(!s)return alert(tt('msgWrongCreds'));
+ if(s.active===false)return alert(tt('msgDisabled'));
+ session=s.phone;localStorage.setItem('mdr_session',JSON.stringify(session));boot();
+}
+function toggleReset(){document.getElementById('resetBox').classList.toggle('hidden')}
+function resetPassword(){
+ const phone=rPhone.value.trim(),shop=rShop.value.trim().toLowerCase(),np=rPass.value;
+ const s=db.sellers.find(x=>x.phone===phone||(x.user||'').toLowerCase()===phone.toLowerCase());
+ if(!s){rMsg.textContent=tt('msgNoAccount');return}
+ if((s.shop||'').trim().toLowerCase()!==shop){rMsg.textContent=tt('msgShopMismatch');return}
+ if(!np||np.length<4){rMsg.textContent=tt('msgPwShort');return}
+ s.pass=np;saveDB();rMsg.textContent=tt('msgResetDone');liUser.value=s.user;liPass.value='';showAuth('login');
+}
+function changeUsername(){
+ const s=seller();if(!s)return;const u=acctUser.value.trim();
+ if(!validUser(u)){auMsg.textContent=tt('msgUserRules');return}
+ if(db.sellers.find(x=>x!==s&&(x.user||'').toLowerCase()===u.toLowerCase())){auMsg.textContent=tt('msgUserTaken');return}
+ s.user=u;saveDB();auMsg.textContent=tt('msgUserSaved')+' '+u;acctInfo.textContent=tt('loggedInAs')+' '+s.shop+' · '+s.phone+' · '+tt('usernameWord')+' '+u;
+}
+function changePassword(){
+ const s=seller();if(!s)return;
+ if(cpOld.value!==s.pass){cpMsg.textContent=tt('msgCurrentWrong');return}
+ if(!cpNew.value||cpNew.value.length<4){cpMsg.textContent=tt('msgPwShort');return}
+ if(cpNew.value!==cpNew2.value){cpMsg.textContent=tt('msgPwMismatch');return}
+ s.pass=cpNew.value;saveDB();cpOld.value='';cpNew.value='';cpNew2.value='';cpMsg.textContent=tt('msgPwChanged');
+}
+function openAdminFromApp(){
+ document.getElementById('app').classList.add('hidden');
+ document.getElementById('view-admin').classList.add('hidden');
+ document.getElementById('view-admin-login').classList.remove('hidden');
+}
+function showAdminLogin(){
+ document.getElementById('view-login').classList.add('hidden');
+ document.getElementById('view-signup').classList.add('hidden');
+ document.getElementById('view-admin').classList.add('hidden');
+ document.getElementById('view-admin-login').classList.remove('hidden');
+}
+function adminBack(){
+ document.getElementById('view-admin-login').classList.add('hidden');
+ if(session){document.getElementById('app').classList.remove('hidden');show('dashboard')}else showAuth('login');
+}
+function adminLogin(){
+ const u=adUser.value.trim(),p=adPass.value;
+ const au=(db.admin&&db.admin.user)||'admin';
+ if(u.toLowerCase()!==au.toLowerCase()){adMsg.textContent=tt('msgWrongAdminUser')+' '+au;return}
+ if(p.trim()!==db.admin.pass){adMsg.textContent=tt('msgWrongAdminPw');return}
+ localStorage.setItem('mdr_admin','1');adMsg.textContent='';renderAdmin();enhanceEyes();
+ document.getElementById('view-admin-login').classList.add('hidden');
+ document.getElementById('view-admin').classList.remove('hidden');
+}
+function adminLogout(){localStorage.removeItem('mdr_admin');document.getElementById('view-admin').classList.add('hidden');if(session){document.getElementById('app').classList.remove('hidden');show('dashboard')}else showAuth('login')}
+function renderAdmin(){
+ const mk=monthKey();
+ adminSummary.textContent=tt('totalSellers')+' '+db.sellers.length+' · '+tt('freeWord')+': '+db.sellers.filter(s=>s.plan!=='paid').length+' · '+tt('paid')+': '+db.sellers.filter(s=>s.plan==='paid').length;
+ adminList.innerHTML=db.sellers.map((s,i)=>{let amt=0;s.customers.forEach(c=>{amt+=monthTotals(s,c.id,mk).amount});
+  return `<div class="card"><div class="row"><b>${s.shop}</b><span class="chip">${s.plan==='paid'?tt('paid'):tt('freeWord')} · ${s.active===false?tt('disabledW'):tt('activeW')}</span></div>
+  <p class="muted">${tt('phoneWord')} ${s.phone} · ${tt('usernameWord')} ${s.user||s.phone} · ${tt('homes')}: ${s.customers.length} · ${tt('thisMonth')}: ${fmt(amt)}</p>
+  <label><span>${tt('membership')}</span><select id="adPlan-${i}"><option value="free" ${s.plan!=='paid'?'selected':''}>${tt('planFree')}</option><option value="paid" ${s.plan==='paid'?'selected':''}>${tt('planPaid')}</option></select></label>
+  <button class="alt" style="width:100%" onclick="adminSetPlan(${i})">${tt('saveMembership')}</button>
+  <label><span>${tt('newPwForSeller')}</span><input id="adPw-${i}" type="password" placeholder="${tt('setNewPw')}"></label>
+  <button class="alt" style="width:100%" onclick="adminResetPassword(${i})">${tt('resetSellerPw')}</button>
+  <button class="alt" style="width:100%" onclick="adminToggleActive(${i})">${s.active===false?tt('activate'):tt('deactivate')}</button>
+  <button class="warn" style="width:100%" onclick="adminDeleteSeller(${i})">${tt('deleteSeller')}</button></div>`}).join('')||'<p>'+tt('noSellers')+'</p>';
+}
+function adminSetPlan(i){const s=db.sellers[i];s.plan=document.getElementById('adPlan-'+i).value;saveDB();renderAdmin();alert(tt('msgMembershipUpdated')+' '+s.shop+' '+tt('msgIsNow')+' '+(s.plan==='paid'?tt('paid'):tt('freeWord')))}
+function adminResetPassword(i){const s=db.sellers[i];const np=document.getElementById('adPw-'+i).value;if(!np||np.length<4)return alert(tt('msgPwShort'));s.pass=np;saveDB();alert(tt('msgPwResetFor')+' '+s.shop+' ✓ — '+tt('msgSellerLogsIn'))}
+function adminToggleActive(i){const s=db.sellers[i];s.active=(s.active===false)?true:false;saveDB();renderAdmin();enhanceEyes()}
+function adminDeleteSeller(i){const s=db.sellers[i];askConfirm(tt('delSellerQ')+' '+s.shop+tt('delSellerQ2'),()=>{db.sellers.splice(i,1);saveDB();renderAdmin();})}
+function changeAdminPassword(){
+ if(adOld.value!==db.admin.pass){adCpMsg.textContent=tt('msgAdminPwWrong');return}
+ if(!adNew.value||adNew.value.length<4){adCpMsg.textContent=tt('msgPwShort');return}
+ db.admin.pass=adNew.value;saveDB();adOld.value='';adNew.value='';adCpMsg.textContent=tt('msgAdminPwChanged');
+}
+function logout(){session=null;localStorage.removeItem('mdr_session');location.reload()}
+
+// ---------- Totals (core logic — same logic tested in test/simulate-month.js) ----------
+function entryAmt(e){return ((+e.litres||0)+(+e.eve||0))*(+e.rate||0)+((+e.blit||0)+(+e.beve||0))*(+e.brate||0)}
+function monthTotals(s,cid,mk){
+ const days=s.entries.filter(e=>e.customerId===cid&&e.date.startsWith(mk));
+ const litres=days.reduce((a,e)=>a+(+e.litres||0)+(+e.eve||0),0);
+ const blitres=days.reduce((a,e)=>a+(+e.blit||0)+(+e.beve||0),0);
+ let amount=days.reduce((a,e)=>a+entryAmt(e),0);
+ const adj=(s.adjustments||[]).filter(a=>a.customerId===cid&&a.month===mk);
+ amount+=adj.reduce((a,x)=>a+(+x.amount||0),0);
+ const paid=s.payments.filter(p=>p.customerId===cid&&p.date.startsWith(mk)).reduce((a,p)=>a+(+p.amount||0),0);
+ const cust=s.customers.find(c=>c.id===cid); const opening=cust?(+cust.opening||0):0;
+ const prevMonths=new Set(); s.entries.forEach(e=>{if(e.customerId===cid&&e.date.slice(0,7)<mk)prevMonths.add(e.date.slice(0,7))}); s.payments.forEach(p=>{if(p.customerId===cid&&p.date.slice(0,7)<mk)prevMonths.add(p.date.slice(0,7))}); (s.adjustments||[]).forEach(a=>{if(a.customerId===cid&&a.month<mk)prevMonths.add(a.month)});
+ let prev=opening; prevMonths.forEach(m2=>{const d2=s.entries.filter(e=>e.customerId===cid&&e.date.startsWith(m2)); prev+=d2.reduce((a,e)=>a+entryAmt(e),0); prev+=(s.adjustments||[]).filter(a=>a.customerId===cid&&a.month===m2).reduce((a,x)=>a+(+x.amount||0),0); prev-=s.payments.filter(p=>p.customerId===cid&&p.date.startsWith(m2)).reduce((a,p)=>a+(+p.amount||0),0);});
+ const balance=prev+amount-paid;
+ return {litres,blitres,amount,paid,balance,prev,days,adj};
+}
+function periodFor(c,refDate){
+ const mk=refDate.slice(0,7), day=+refDate.slice(8,10), dim=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate();
+ if(c.cycle==='d10'){const st=day<=10?1:(day<=20?11:21);const en=day<=10?10:(day<=20?20:dim);return {start:mk+'-'+String(st).padStart(2,'0'),end:mk+'-'+String(en).padStart(2,'0'),last:en===dim}}
+ if(c.cycle==='half'){const st=day<=15?1:16;const en=day<=15?15:dim;return {start:mk+'-'+String(st).padStart(2,'0'),end:mk+'-'+String(en).padStart(2,'0'),last:en===dim}}
+ return {start:mk+'-01',end:mk+'-'+String(dim).padStart(2,'0'),last:true};
+}
+function periodTotals(s,cid,refDate){
+ const c=s.customers.find(x=>x.id===cid); if(!c) return {litres:0,blitres:0,amount:0,paid:0,balance:0,prev:0,days:[],adj:[],start:refDate,end:refDate};
+ const per=periodFor(c,refDate), mk=refDate.slice(0,7);
+ const days=s.entries.filter(e=>e.customerId===cid&&e.date>=per.start&&e.date<=per.end);
+ const litres=days.reduce((a,e)=>a+(+e.litres||0)+(+e.eve||0),0), blitres=days.reduce((a,e)=>a+(+e.blit||0)+(+e.beve||0),0);
+ let amount=days.reduce((a,e)=>a+entryAmt(e),0);
+ const adj=per.last?(s.adjustments||[]).filter(a=>a.customerId===cid&&a.month===mk):[];
+ amount+=adj.reduce((a,x)=>a+(+x.amount||0),0);
+ const paid=s.payments.filter(p=>p.customerId===cid&&p.date>=per.start&&p.date<=per.end).reduce((a,p)=>a+(+p.amount||0),0);
+ let prev=(+c.opening||0);
+ prev+=s.entries.filter(e=>e.customerId===cid&&e.date<per.start).reduce((a,e)=>a+entryAmt(e),0);
+ prev+=(s.adjustments||[]).filter(a=>a.customerId===cid&&(a.month<mk||(a.month===mk&&!per.last))).reduce((a,x)=>a+(+x.amount||0),0);
+ prev-=s.payments.filter(p=>p.customerId===cid&&p.date<per.start).reduce((a,p)=>a+(+p.amount||0),0);
+ return {litres,blitres,amount,paid,balance:prev+amount-paid,prev,days,adj,start:per.start,end:per.end};
+}
+function isPaused(c,date){return (c.pauses||[]).some(p=>date>=p.from&&date<=p.to)}
+
+// ---------- Navigation (state-driven, no hash routing) ----------
+let currentView='today';
+let navStack=[],navInternal=false;
+function show(v){currentView=v;if(!navInternal&&navStack[navStack.length-1]!==v)navStack.push(v);['dashboard','today','homes','edithome','detail','bill','payments','settings'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));
+ if(v==='dashboard')renderDash(); if(v==='today')renderToday(); if(v==='homes')renderHomes(); if(v==='payments')renderPayments(); if(v==='settings'){const s=seller();sRate.value=s.defaultRate;sPlan.value=s.plan;acctInfo.textContent=tt('loggedInAs')+' '+s.shop+' · '+s.phone+' · '+tt('usernameWord')+' '+(s.user||s.phone);acctUser.value=s.user||s.phone;cpMsg.textContent='';auMsg.textContent='';fillSettings();}}
+
+window.__mdrBack=function(){if(navStack.length>1){navStack.pop();const prev=navStack[navStack.length-1];navInternal=true;show(prev);navInternal=false;return true}return false};
+// ---------- Today ----------
+let draft={};
+let lastUndo=null;
+function renderToday(){
+ const s=seller(),d=todayStr();todayTitle.textContent=tt('today')+' — '+d;
+ todayList.innerHTML=s.customers.filter(c=>c.active!==false).map(c=>{
+  const e=s.entries.find(x=>x.customerId===c.id&&x.date===d);
+  const paused=isPaused(c,d);
+  const lit=paused?0:(e?e.litres:c.defaultLitres), eve=paused?0:(e?(+e.eve||0):(c.eveLit||0)), rate=e?e.rate:c.rate;
+  const blit=paused?0:(e?(+e.blit||0):(c.bufLit||0)), beve=paused?0:(e?(+e.beve||0):(c.bufEve||0)), brate=c.bufRate||rate;
+  const buf=(c.bufLit>0)?`<div class="grp"><div class="grp-h">🐃 ${tt('buffalo')}</div><div class="row srow"><span>${tt('morning')}: <b id="blit-${c.id}">${blit}</b> L</span>
+  <span class="stepper"><button class="alt stepbtn" onclick="chBuf('${c.id}',-0.5)">−</button><button class="alt stepbtn" onclick="chBuf('${c.id}',0.5)">+</button></span></div>
+  <div class="row srow"><span>${tt('evening')}: <b id="beve-${c.id}">${beve}</b> L</span>
+  <span class="stepper"><button class="alt stepbtn" onclick="chBufE('${c.id}',-0.5)">−</button><button class="alt stepbtn" onclick="chBufE('${c.id}',0.5)">+</button></span></div></div>`:'';
+  return `<div class="card homecard"><div class="row"><b>${c.name}</b><span class="chip">🐄 ${tt('cowL')}: Rs ${c.rate}/L${c.bufLit>0?' · 🐃 '+tt('bufShort')+': Rs '+brate+'/L':''}${paused?' · ⏸ '+tt('paused'):''}</span></div>
+  <div class="grp"><div class="grp-h">🐄 ${tt('cowGrp')}</div><div class="row srow"><span>${tt('morning')}: <b id="lit-${c.id}">${lit}</b> L</span>
+  <span class="stepper"><button class="alt stepbtn" onclick="chLit('${c.id}',-0.5)">−</button><button class="alt stepbtn" onclick="chLit('${c.id}',0.5)">+</button></span></div>
+  <div class="row srow"><span>${tt('evening')}: <b id="eve-${c.id}">${eve}</b> L</span>
+  <span class="stepper"><button class="alt stepbtn" onclick="chEve('${c.id}',-0.5)">−</button><button class="alt stepbtn" onclick="chEve('${c.id}',0.5)">+</button></span></div></div>
+  ${buf}
+  <div class="row"><span>${tt('litres')}: <b id="tot-${c.id}">${(+lit)+(+eve)+(+blit)+(+beve)}</b> L · <span class="money" id="amt-${c.id}">${fmt(((+lit)+(+eve))*rate+((+blit)+(+beve))*brate)}</span></span></div>
+  <div class="actrow"><button onclick="setToday('${c.id}',true)">${tt('present')}</button><button class="alt" onclick="setToday('${c.id}',false)">${tt('absent')}</button><button onclick="saveOne('${c.id}')">${tt('save')}</button></div>
+  <p id="msg-${c.id}" class="money"></p></div>`}).join('')||'<p>'+tt('noHomesAdd')+'</p>';
+ const ub=document.getElementById('undoBar'); if(ub)ub.innerHTML=lastUndo?`<button class="alt" style="width:100%" onclick="undoSave()">${tt('undo')}</button>`:'';
+ const sa=document.getElementById('saveAllBtn'); if(sa)sa.textContent=tt('save')+' — All';
+}
+function gv(id){const el=document.getElementById(id);return el?parseFloat(el.textContent)||0:0}
+function updTot(id){const s=seller(),c=s.customers.find(x=>x.id===id);const l=gv('lit-'+id),ev=gv('eve-'+id),bl=gv('blit-'+id),bv=gv('beve-'+id);document.getElementById('tot-'+id).textContent=l+ev+bl+bv;document.getElementById('amt-'+id).textContent=fmt((l+ev)*c.rate+(bl+bv)*(c.bufRate||c.rate))}
+function chLit(id,d){const el=document.getElementById('lit-'+id);el.textContent=Math.max(0,(parseFloat(el.textContent)||0)+d);updTot(id)}
+function chEve(id,d){const el=document.getElementById('eve-'+id);el.textContent=Math.max(0,(parseFloat(el.textContent)||0)+d);updTot(id)}
+function chBuf(id,d){const el=document.getElementById('blit-'+id);el.textContent=Math.max(0,(parseFloat(el.textContent)||0)+d);updTot(id)}
+function chBufE(id,d){const el=document.getElementById('beve-'+id);el.textContent=Math.max(0,(parseFloat(el.textContent)||0)+d);updTot(id)}
+function setToday(id,present){const s=seller(),c=s.customers.find(x=>x.id===id);if(!c)return;const set=(eid,v)=>{const el=document.getElementById(eid);if(el)el.textContent=v};set('lit-'+id,present?c.defaultLitres:0);set('eve-'+id,present?(c.eveLit||0):0);set('blit-'+id,present?(c.bufLit||0):0);set('beve-'+id,present?(c.bufEve||0):0);updTot(id)}
+function snapshotToday(){const s=seller(),d=todayStr();lastUndo=JSON.stringify(s.entries.filter(e=>e.date===d));const ub=document.getElementById('undoBar');if(ub)ub.innerHTML=`<button class="alt" style="width:100%" onclick="undoSave()">${tt('undo')}</button>`}
+function undoSave(){if(!lastUndo)return;const s=seller(),d=todayStr();const keep=JSON.parse(lastUndo);s.entries=s.entries.filter(e=>e.date!==d).concat(keep);saveDB();lastUndo=null;renderToday();todayMsg.textContent=tt('undo')+' ✓'}
+function saveAllToday(){const s=seller();snapshotToday();s.customers.filter(c=>c.active!==false).forEach(c=>writeToday(c));saveDB();renderToday();todayMsg.textContent=tt('allSaved')+' — '+todayStr()}
+function writeToday(c){const s=seller(),d=todayStr();const lit=gv('lit-'+c.id),eve=gv('eve-'+c.id),blit=gv('blit-'+c.id),beve=gv('beve-'+c.id);const ex=s.entries.find(x=>x.customerId===c.id&&x.date===d);if(ex){ex.litres=lit;ex.eve=eve;ex.rate=c.rate;ex.blit=blit;ex.beve=beve;ex.brate=c.bufRate||c.rate}else s.entries.push({customerId:c.id,date:d,litres:lit,eve:eve,rate:c.rate,blit:blit,beve:beve,brate:c.bufRate||c.rate})}
+function setLit(id,v){draft[id]=v;document.getElementById('lit-'+id).textContent=v}
+function addLit(id,v){draft[id]=Math.round((draft[id]+v)*10)/10;document.getElementById('lit-'+id).textContent=draft[id]}
+function saveOne(cid){
+ const s=seller(),c=s.customers.find(x=>x.id===cid);if(!c)return;snapshotToday();writeToday(c);saveDB();const m=document.getElementById('msg-'+cid);if(m)m.textContent=tt('saved')+' ✓';todayMsg.textContent=tt('saved')+' ✓ — '+c.name;}
+function saveToday(){
+ const s=seller(),d=todayStr();
+ Object.keys(draft).forEach(cid=>{
+  const c=s.customers.find(x=>x.id===cid);
+  const old=s.entries.find(e=>e.customerId===cid&&e.date===d);
+  if(old){old.litres=draft[cid];old.rate=c.rate}else s.entries.push({customerId:cid,date:d,litres:draft[cid],rate:c.rate});
+ });
+ saveDB();todayMsg.textContent=tt('msgSaved')+' — '+d;
+}
+
+// ---------- Homes ----------
+function addCustomer(){
+ const s=seller();const limit=s.plan==='paid'?300:15;
+ if(s.customers.length>=limit){homeMsg.textContent=tt('msgFreeLimit');return}
+ const name=cName.value.trim();if(!name)return alert(tt('msgHomeNameReq'));
+ s.customers.push({id:uid(),name,phone:cPhone.value.trim(),addr:cAddr.value.trim(),defaultLitres:Number(cLitres.value||1),rate:Number(cRate.value||s.defaultRate),opening:Number((document.getElementById('cOpening')||{}).value||0),eveLit:Number((document.getElementById('cEveLit')||{}).value||0),bufLit:Number((document.getElementById('cBufLit')||{}).value||0),bufEve:Number((document.getElementById('cBufEve')||{}).value||0),bufRate:Number((document.getElementById('cBufRate')||{}).value||0)||Number(cRate.value||s.defaultRate),cycle:(document.getElementById('cCycle')||{}).value||'month',note:((document.getElementById('cNote')||{}).value||'').trim(),pauses:[],linkCode:uid()+uid(),active:true,startDate:todayStr()});
+ saveDB();cName.value='';renderHomes();homeMsg.textContent=tt('msgHomeAdded');
+}
+function renderHomes(){
+ const s=seller(),q=(searchHome.value||'').toLowerCase(),mk=monthKey();
+ homeList.innerHTML=s.customers.filter(c=>c.name.toLowerCase().includes(q)).map(c=>{
+  const t=monthTotals(s,c.id,mk);
+  return `<div class="card homecard"><div class="row"><b>${c.name}</b><span>${t.litres} L · ${fmt(t.amount)} · ${tt('balance')}: <span class="money">${fmt(t.balance)}</span></span></div>${c.note?`<p class="muted">📝 ${c.note}</p>`:''}
+  <div class="actrow"><button class="alt" onclick="openDetail('${c.id}')">${tt('openRecord')}</button><button class="alt" onclick="editHome('${c.id}')">${tt('editBtn')}</button><button class="warn" onclick="delHome('${c.id}')">${tt('deleteBtn')}</button></div></div>`}).join('')||'<p>'+tt('noHomes')+'</p>';
+ payCustomer && (payCustomer.innerHTML=s.customers.map(c=>`<option value="${c.id}">${c.name}</option>`).join(''));
+}
+function openDetail(id){lastDetail=id;
+ const s=seller(),c=s.customers.find(x=>x.id===id),mk=monthKey();
+ const t=(c.cycle&&c.cycle!=='month')?periodTotals(s,id,todayStr()):monthTotals(s,id,mk);
+ const rows=t.days.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{return `<tr><td>${e.date.slice(5)}</td><td>${e.litres||0} L</td><td>${e.eve||0} L</td><td>${fmt(e.rate)}</td><td>${fmt(entryAmt(e))}</td><td><button class="warn" onclick="delEntry('${id}','${e.date}')">${tt('deleteBtn')}</button></td></tr>`}).join('');
+ view_detail_html(c,t,rows);show('detail');
+}
+function calHTML(c,mk){
+ const [y,mo]=mk.split('-').map(Number); const dim=new Date(y,mo,0).getDate(); const first=new Date(y,mo-1,1).getDay();
+ const s=seller(); const emap={}; s.entries.filter(e=>e.customerId===c.id&&e.date.startsWith(mk)).forEach(e=>emap[e.date]=(+e.litres||0)+(+e.eve||0));
+ let cells=''; for(let i=0;i<first;i++)cells+='<td></td>';
+ for(let d=1;d<=dim;d++){const ds=mk+'-'+String(d).padStart(2,'0'); const v=emap[ds]; const paused=isPaused(c,ds);
+  cells+=`<td style="text-align:center;padding:3px;${paused?'background:#ffe9a8':''}"><b>${d}</b><br>${paused?'⏸':(v===undefined?'·':(v===0?'✗':v+' L'))}</td>`; if((first+d)%7===0)cells+='</tr><tr>';}
+ return `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${cells}</tr></table>`;
+}
+function view_detail_html(c,t,rows){
+ const mk=monthKey(); const s=seller();
+ const adjRows=(t.adj||[]).map(a=>`<div class="card row"><span>${a.label||''}</span><span><b>${fmt(a.amount)}</b> <button class="warn" onclick="delAdj('${c.id}',${(s.adjustments||[]).indexOf(a)})">${tt('deleteBtn')}</button></span></div>`).join('');
+ const pauseRows=(c.pauses||[]).map((p,i)=>`<div class="card row"><span>${p.from} → ${p.to}</span><button class="warn" onclick="delPause('${c.id}',${i})">${tt('deleteBtn')}</button></div>`).join('');
+ document.getElementById('view-detail').innerHTML=`<h2>${c.name}</h2>${c.note?`<p class="muted">📝 ${c.note}</p>`:''}
+ <p class="big">🐄 ${t.litres} ${tt('litres')}${t.blitres?` · 🐃 ${t.blitres} L`:''} · ${fmt(t.amount)}</p>
+ ${t.start?`<p class="muted">${tt('billPeriod')}: ${t.start} → ${t.end}</p>`:''}
+ <p>${tt('prevBalance')}: ${fmt(t.prev)} · ${tt('paid')}: ${fmt(t.paid)} · <b>${tt('totalDue')}: ${fmt(t.balance)}</b></p>
+ <table><tr><th>${tt('date')}</th><th>${tt('morning')}</th><th>${tt('evening')}</th><th>${tt('rate')}</th><th>${tt('amount')}</th><th></th></tr>${rows||'<tr><td colspan=6>'+tt('noEntries')+'</td></tr>'}</table>
+ <button style="width:100%" onclick="openBill('${c.id}')">${tt('billBtn')}</button>
+ <button style="width:100%" onclick="shareRecord('${c.id}')">📤 ${tt('shareRecord')}</button>
+ <button class="alt" style="width:100%" onclick="shareWhatsApp('${c.id}')"> ${tt('shareWhats')}</button>
+ <h3>${tt('calendar')}</h3>${calHTML(c,mk)}
+ <h3>${tt('pauseTitle')}</h3>
+ <label><span>${tt('fromD')}</span><input id="pzFrom" type="date"></label>
+ <label><span>${tt('toD')}</span><input id="pzTo" type="date"></label>
+ <button class="alt" style="width:100%" onclick="addPause('${c.id}')">${tt('addPause')}</button>${pauseRows}
+ <h3>${tt('extraTitle')}</h3>
+ <label><span>${tt('extraDesc')}</span><input id="adjLabel"></label>
+ <label><span>${tt('extraAmt')}</span><input id="adjAmt" type="number"></label>
+ <button class="alt" style="width:100%" onclick="addAdj('${c.id}')">${tt('addExtra')}</button>${adjRows}
+ <label><span>${tt('openingBal')}</span><input id="opBal" type="number" value="${c.opening||0}"></label>
+ <button class="alt" style="width:100%" onclick="saveOpening('${c.id}')">${tt('saveBtn')}</button>
+ <label><span>${tt('cycle')}</span><select id="dCycle"><option value="month" ${c.cycle!=='d10'&&c.cycle!=='half'?'selected':''}>${tt('cycMonth')}</option><option value="d10" ${c.cycle==='d10'?'selected':''}>${tt('cyc10')}</option><option value="half" ${c.cycle==='half'?'selected':''}>${tt('cycHalf')}</option></select></label>
+ <button class="alt" style="width:100%" onclick="saveCycle('${c.id}')">${tt('saveBtn')} — ${tt('cycle')}</button>
+ <hr>
+ <button class="alt" onclick="show('homes')">${tt('backHomes')}</button>
+ <button class="warn" style="width:100%" onclick="delHome('${c.id}')">${tt('deleteHome')}</button>`;
+}
+function saveCycle(id){const s=seller(),c=s.customers.find(x=>x.id===id);c.cycle=document.getElementById('dCycle').value;saveDB();openDetail(id)}
+function addPause(id){const s=seller(),c=s.customers.find(x=>x.id===id);const f=document.getElementById('pzFrom').value,t=document.getElementById('pzTo').value;if(!f||!t||t<f)return;c.pauses=c.pauses||[];c.pauses.push({from:f,to:t});saveDB();openDetail(id)}
+function delPause(id,i){const s=seller(),c=s.customers.find(x=>x.id===id);c.pauses.splice(i,1);saveDB();openDetail(id)}
+function addAdj(id){const s=seller();const label=document.getElementById('adjLabel').value.trim(),amt=Number(document.getElementById('adjAmt').value||0);if(!amt)return;s.adjustments=s.adjustments||[];s.adjustments.push({customerId:id,month:monthKey(),label,amount:amt});saveDB();openDetail(id)}
+function delAdj(id,gi){const s=seller();s.adjustments.splice(gi,1);saveDB();openDetail(id)}
+function saveOpening(id){const s=seller(),c=s.customers.find(x=>x.id===id);c.opening=Number(document.getElementById('opBal').value||0);saveDB();openDetail(id)}
+function renderCustSearch(){
+ const s=seller();const box=document.getElementById('custResults');if(!box)return;
+ if(!s){box.innerHTML='<p>'+tt('loginFirst')+'</p>';return}
+ const q=(document.getElementById('custSearch').value||'').toLowerCase().trim();
+ if(!q){box.innerHTML='';return}
+ const mk=monthKey();const m=s.customers.filter(c=>c.name.toLowerCase().includes(q));
+ box.innerHTML=m.length?m.map(c=>{const t=monthTotals(s,c.id,mk);return `<button class="alt" style="width:100%;text-align:start" onclick="openDetail('${c.id}')">${c.name} — ${tt('balance')}: ${fmt(t.balance)}</button>`}).join(''):'<p>'+tt('noCustomerFound')+'</p>';
+}
+function recordText(id){
+ const s=seller(),c=s.customers.find(x=>x.id===id),mk=monthKey(),t=monthTotals(s,id,mk);
+ const snap={shop:s.shop,customer:c.name,month:mk,litres:t.litres,amount:t.amount,paid:t.paid,balance:t.balance,rate:c.rate,days:t.days.map(e=>({date:e.date,litres:(+e.litres||0)+(+e.eve||0),rate:e.rate}))};
+ const url=(location.origin&&location.origin.startsWith('http'))?location.origin+location.pathname+'?view='+c.linkCode+'&s='+btoa(unescape(encodeURIComponent(JSON.stringify(snap)))):'';
+ const days=t.days.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`${e.date}: ${tt('morning')} ${e.litres||0} L + ${tt('evening')} ${e.eve||0} L${(+e.blit||0)+(+e.beve||0)>0?' + 🐃 '+(+e.blit||0)+'+'+(+e.beve||0)+' L':''} = ${fmt(entryAmt(e))}`).join('\n');
+ const text=`Milk Record — ${s.shop}\n${tt('customerW')} ${c.name} (${mk})\n${tt('milkW')} 🐄 ${t.litres} ${tt('litres')}${t.blitres?' · 🐃 '+t.blitres+' L':''} · ${tt('totalW')} ${fmt(t.amount)}\n${tt('prevBalance')}: ${fmt(t.prev)} · ${tt('paid')}: ${fmt(t.paid)} · ${tt('totalDue')}: ${fmt(t.balance)}\n${days}${url?'\n'+tt('fullRecord')+' '+url:''}`;
+ return {text,url,c};
+}
+function shareRecord(id){
+ const r=recordText(id);
+ if(navigator.share){navigator.share({title:tt('shareTitle')+' — '+r.c.name,text:r.text,url:r.url||undefined}).catch(()=>{})}
+ else if(navigator.clipboard){navigator.clipboard.writeText(r.text);alert(tt('copiedPaste'))}
+ else alert(r.text);
+}
+function openWA(url){if(window.AndroidWA&&AndroidWA.open){AndroidWA.open(url)}else{window.open(url,'_blank')}}
+function shareWhatsApp(id){
+ const r=recordText(id);let phone=(r.c.phone||'').replace(/[^0-9]/g,'');
+ if(phone.startsWith('0'))phone='92'+phone.slice(1);else if(phone.startsWith('3'))phone='92'+phone;
+ const base=phone?('https://wa.me/'+phone):'https://wa.me/';
+ openWA(base+'?text='+encodeURIComponent(r.text));
+}
+// Customer snapshot link: month record encoded in the link, so the home can open it on any phone with no server needed.
+// For live sync across devices, connect Supabase using supabase/schema.sql (see README-DEPLOY.md).
+function shareLink(id){
+ const s=seller(),c=s.customers.find(x=>x.id===id),mk=monthKey(),t=monthTotals(s,id,mk);
+ const snap={shop:s.shop,customer:c.name,month:mk,litres:t.litres,amount:t.amount,paid:t.paid,balance:t.balance,rate:c.rate,days:t.days.map(e=>({date:e.date,litres:(+e.litres||0)+(+e.eve||0),rate:e.rate}))};
+ const url=location.origin+location.pathname+'?view='+c.linkCode+'&s='+btoa(unescape(encodeURIComponent(JSON.stringify(snap))));
+ navigator.clipboard&&navigator.clipboard.writeText(url);alert(tt('custLinkCopied')+'\n'+url);
+}
+
+
+function renderDash(){try{renderDashInner()}catch(e){const ds=document.getElementById('dashSummary');if(ds)ds.innerHTML='<p>\u26A0 '+((e&&e.message)||e)+'</p>';const b=document.getElementById('errBar');if(b){b.textContent='\u26A0 Dashboard: '+((e&&e.message)||e);b.classList.remove('hidden')}}}
+function renderDashInner(){const s=seller(),mk=monthKey();let tot=0,paid=0,bal=0,mLit=0,adjSum=0,prevTot=0,dueCount=0;s.customers.forEach(c=>{const t=monthTotals(s,c.id,mk);tot+=t.amount;paid+=t.paid;bal+=t.balance;mLit+=t.litres;adjSum+=t.adj;prevTot+=t.prev;if(t.balance>0)dueCount++});
+ const ds=document.getElementById('dashShop'); if(ds)ds.innerHTML=`<p class="big">\u{1F3EA} ${s.shop}</p><p class="muted">${s.phone} · @${s.username||s.phone}</p><p>${tt('dPlan')}: <b>${s.plan==='paid'?tt('dPaidPlan'):tt('dFree')}</b> · ${tt('homes')}: ${s.customers.length}/${s.plan==='paid'?300:15}</p>`;
+ const td=todayStr();let eCount=0,tM=0,tE=0,tAmt=0;s.customers.forEach(c=>{const e=s.entries.find(x=>x.customerId===c.id&&x.date===td);if(e){eCount++;tM+=e.litres||0;tE+=e.eve||0;tAmt+=((e.litres||0)+(e.eve||0))*(e.rate||c.rate)}});
+ const dt=document.getElementById('dashToday'); if(dt)dt.innerHTML=`<h3>${tt('dToday')} · ${td}</h3><p>${tt('dEntered')}: <b>${eCount} / ${s.customers.length}</b></p><p>${tt('dMorning')}: ${tM} L · ${tt('dEvening')}: ${tE} L · ${tt('litres')}: <b>${tM+tE} L</b></p><p>${tt('dTodayAmount')}: <b>${fmt(tAmt)}</b></p>`;
+ dashSummary.innerHTML=`<p class="big">${tt('thisMonth')}: ${fmt(tot)}</p><p>${tt('dMonthLitres')}: ${mLit} L · ${tt('dCharges')}: ${fmt(adjSum)}</p><p>${tt('homes')}: ${s.customers.length} · ${tt('received')}: ${fmt(paid)} · ${tt('totalDue')}: <span class="money">${fmt(bal)}</span></p><p>${tt('dPrevTotal')}: ${fmt(prevTot)} · ${tt('dHomesDue')}: ${dueCount}</p>`;
+ const due=s.customers.map(c=>({c,t:monthTotals(s,c.id,mk)})).filter(x=>x.t.balance>0).sort((a,b)=>b.t.balance-a.t.balance);
+ const ol=document.getElementById('outList');
+ if(ol)ol.innerHTML=due.length?`<h3>${tt('outstanding')}</h3>`+due.map(x=>{const ph=(x.c.phone||'').replace(/[^0-9]/g,'');const wa=`https://wa.me/${ph?(ph.startsWith('0')?'92'+ph.slice(1):ph):''}?text=${encodeURIComponent(tt('remHello')+' '+s.shop+'. '+tt('remYour')+' '+fmt(x.t.balance)+'. '+tt('remPlease'))}`;return `<div class="card row"><span><b>${x.c.name}</b><br><span class="muted">${tt('prevBalance')}: ${fmt(x.t.prev)} · ${tt('thisMonth')}: ${fmt(x.t.amount)}</span></span><span><b class="money">${fmt(x.t.balance)}</b> <button class="alt remindbtn" onclick="openWA('${wa}')">${tt('remind')}</button></span></div>`}).join(''):'';}
+
+function openPurchaser(){const s=seller();const code=(pCode.value||'').trim();const c=s&&s.customers.find(x=>x.linkCode===code);
+ if(!c){alert(tt('codeNotFound'));return} openDetail(c.id);}
+
+// ---------- Payments ----------
+function mLabel(m){return tt({Cash:'mCash',JazzCash:'mJazz',Easypaisa:'mEasy',Bank:'mBank',Other:'mOther'}[m]||'mCash')}
+function renderPayments(){
+ const pm=document.getElementById('payMethod'); if(pm){const cur=pm.value||'Cash'; pm.innerHTML=[['Cash','mCash'],['JazzCash','mJazz'],['Easypaisa','mEasy'],['Bank','mBank'],['Other','mOther']].map(x=>`<option value="${x[0]}">${tt(x[1])}</option>`).join(''); pm.value=cur;}
+ const s=seller();const prev=payCustomer.value;renderHomes();if(prev&&s.customers.find(c=>c.id===prev))payCustomer.value=prev;
+ if(!payDate.value)payDate.value=todayStr();
+ const cid=payCustomer.value;const c=s.customers.find(x=>x.id===cid);
+ if(!c){paySummary.innerHTML='';selSummary.innerHTML='';payList.innerHTML='<p>'+tt('noHomesPay')+'</p>';return}
+ const t=monthTotals(s,cid,monthKey());
+ paySummary.innerHTML=`<p class="big">${c.name} — ${tt('curMonth')}: ${fmt(t.amount)}</p>
+ <p>${t.litres} ${tt('litres')} · Rate ${fmt(c.rate)}/L</p>
+ <p>${tt('prevBalance')}: <span class="money">${fmt(t.prev)}</span></p>
+ <p>${tt('received')}: ${fmt(t.paid)} · ${tt('totalBal')}: <span class="money">${fmt(t.balance)}</span></p>`;
+ selSummary.innerHTML=`<h3>${lang==='ur'?c.name+' '+tt('paymentsOf'):tt('paymentsOf')+' '+c.name}</h3>`;
+ const list=s.payments.map((p,i)=>({p,i})).filter(x=>x.p.customerId===cid).slice().reverse();
+ payList.innerHTML=list.length?list.map(x=>`<div class="card"><div class="row"><span>${x.p.date} · ${mLabel(x.p.method)}${x.p.note?' · '+x.p.note:''}</span><b>${fmt(x.p.amount)}</b></div><div class="actrow"><button class="alt" onclick="editPayment(${x.i})">${tt('editBtn')}</button><button class="warn" onclick="delPayment(${x.i})">${tt('deleteBtn')}</button></div></div>`).join(''):'<p>'+tt('noPayments')+'</p>';
+ const eb=document.getElementById('payEditBar'); if(eb)eb.innerHTML=editingPay!==null?tt('editingPay')+` <button class="alt" onclick="cancelEditPay()">${tt('cancelEdit')}</button>`:''; const ab=document.getElementById('payAddBtn'); if(ab)ab.textContent=editingPay!==null?tt('saveEditBtn'):tt('addPayment');
+}
+function delHome(id){
+ const s=seller(),c=s.customers.find(x=>x.id===id);if(!c)return;
+ askConfirm(tt('delHomeQ')+' '+c.name+tt('delHomeQ2'),()=>{
+ s.customers=s.customers.filter(x=>x.id!==id);
+ s.entries=s.entries.filter(e=>e.customerId!==id);
+ s.payments=s.payments.filter(p=>p.customerId!==id);
+ saveDB();renderHomes();renderDash();show('homes');});
+}
+function delPayment(i){
+ const s=seller(),p=s.payments[i];if(!p)return;
+ askConfirm(tt('delPayQ')+' '+fmt(p.amount)+' ('+p.date+')?',()=>{s.payments.splice(i,1);saveDB();renderPayments();renderDash();});
+}
+function delEntry(cid,date){
+ const s=seller();askConfirm(tt('delEntryQ')+' '+date+'?',()=>{s.entries=s.entries.filter(e=>!(e.customerId===cid&&e.date===date));saveDB();openDetail(cid);renderDash();});
+}
+let editingPay=null;
+function editPayment(i){const s=seller(),p=s.payments[i];if(!p)return;editingPay=i;payCustomer.value=p.customerId;payAmount.value=p.amount;payDate.value=p.date;payNote.value=p.note||'';renderPayments();const pm=document.getElementById('payMethod');if(pm)pm.value=p.method||'Cash'}
+function cancelEditPay(){editingPay=null;payAmount.value='';payNote.value='';renderPayments()}
+function addPayment(){
+ const s=seller();
+ if(editingPay!==null){const p=s.payments[editingPay];if(!p){editingPay=null;return}if(!payAmount.value)return alert(tt('msgSelectHomeAmt'));p.customerId=payCustomer.value;p.amount=Number(payAmount.value);p.date=payDate.value||todayStr();p.note=payNote.value;p.method=payMethod.value;editingPay=null;payAmount.value='';payNote.value='';saveDB();renderPayments();return}
+ if(!payCustomer.value||!payAmount.value)return alert(tt('msgSelectHomeAmt'));
+ s.payments.push({customerId:payCustomer.value,amount:Number(payAmount.value),date:payDate.value||todayStr(),note:payNote.value,method:payMethod.value});
+ payAmount.value='';payNote.value='';saveDB();renderPayments();
+}
+
+// ---------- Settings / misc ----------
+function saveSettings(){const s=seller();s.defaultRate=Number(sRate.value||200);s.plan=sPlan.value;saveDB();alert(tt('msgSaved'))}
+function downloadText(name,text){if(window.AndroidSave&&AndroidSave.save){AndroidSave.save(name,text);return}const a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(text);a.download=name;a.click()}
+function exportData(){downloadText('milk-record-backup.json',JSON.stringify(db,null,2))}
+function doRestore(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const nd=JSON.parse(r.result);if(!nd||!Array.isArray(nd.sellers))throw 0;askConfirm(tt('importWarn'),()=>{db=nd;saveDB();localStorage.removeItem('mdr_session');location.reload()},tt('restoreBtn'))}catch(e){alert('Invalid backup file')}};r.readAsText(f);ev.target.value=''}
+function exportCSV(){const s=seller(),mk=monthKey();let out='Date,Customer,Morning L,Evening L,Total L,Rate,Amount,Buffalo L,Buffalo Amount\n';s.customers.forEach(c=>{const t=monthTotals(s,c.id,mk);t.days.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>{out+=`${e.date},"${c.name}",${e.litres||0},${e.eve||0},${(+e.litres||0)+(+e.eve||0)},${e.rate},${entryAmt(e)},${(+e.blit||0)+(+e.beve||0)},${((+e.blit||0)+(+e.beve||0))*(+e.brate||0)}\n`});out+=`TOTAL,"${c.name}",,,,${t.litres},,${t.amount}\nPREVIOUS BALANCE,"${c.name}",,,,,,${t.prev}\nPAID,"${c.name}",,,,,,${t.paid}\nTOTAL DUE,"${c.name}",,,,,,${t.balance}\n`});downloadText('milk-record-'+mk+'.csv',out)}
+function openBill(id){lastDetail=id;const s=seller(),c=s.customers.find(x=>x.id===id),mk=monthKey(),t=periodTotals(s,id,todayStr());
+ const rows=t.days.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{return `<tr><td>${e.date}</td><td>${e.litres||0} L</td><td>${e.eve||0} L</td><td>${fmt(e.rate)}</td><td>${fmt(entryAmt(e))}</td></tr>`}).join('');
+ const bufAmt=t.days.reduce((a,e)=>a+((+e.blit||0)+(+e.beve||0))*(+e.brate||0),0);
+ const adjLines=(t.adj||[]).map(a=>`<p>${a.label||tt('extraTitle')}: ${fmt(a.amount)}</p>`).join('');
+ document.getElementById('view-bill').innerHTML=`<h2>${s.shop}</h2><h3>${tt('billTitle')} — ${mk}</h3>
+ <p>${tt('billNo')}: ${mk}-${id.slice(-4).toUpperCase()}<br>${tt('customerW')} ${c.name}${c.phone?' · '+c.phone:''}<br>${tt('billPeriod')}: ${t.start} \u2192 ${t.end}</p>
+ <table><tr><th>${tt('date')}</th><th>${tt('morning')}</th><th>${tt('evening')}</th><th>${tt('rate')}</th><th>${tt('amount')}</th></tr>${rows||'<tr><td colspan=5>'+tt('noEntries')+'</td></tr>'}</table>
+ ${t.blitres?`<p>\u{1F403} ${tt('buffalo')}: ${t.blitres} ${tt('litres')} · ${fmt(bufAmt)}</p>`:''}
+ ${adjLines}
+ <p>${tt('prevBalance')}: ${fmt(t.prev)}</p>
+ <p>${tt('thisMonth')}: 🐄 ${t.litres} ${tt('litres')} · ${fmt(t.amount)}</p>
+ <p>${tt('paid')}: ${fmt(t.paid)}</p>
+ <p class="big">${tt('totalDue')}: ${fmt(t.balance)}</p>
+ <button class="no-print" style="width:100%" onclick="printBill()">${tt('printPdf')}</button>
+ <button class="no-print" style="width:100%" onclick="shareBillWA('${id}')">${tt('sendBillWA')}</button>
+ <button class="alt no-print" style="width:100%" onclick="openDetail('${id}')">${tt('back')}</button>`;
+ show('bill');}
+function shareBillWA(id){const s=seller(),c=s.customers.find(x=>x.id===id),mk=monthKey(),t=periodTotals(s,id,todayStr());
+ const lines=t.days.slice().sort((a,b)=>a.date.localeCompare(b.date)).filter(e=>entryAmt(e)>0).map(e=>`${e.date}: ${e.litres||0}+${e.eve||0} L${(+e.blit||0)+(+e.beve||0)>0?' + \u{1F403} '+(+e.blit||0)+'+'+(+e.beve||0)+' L':''} = ${fmt(entryAmt(e))}`).join('\n');
+ const text=`${s.shop} — ${tt('billTitle')} ${mk}\n${tt('billNo')}: ${mk}-${id.slice(-4).toUpperCase()}\n${tt('customerW')} ${c.name}\n${tt('billPeriod')}: ${t.start} - ${t.end}\n${lines}\n${tt('thisMonth')}: \u{1F404} ${t.litres} ${tt('litres')}${t.blitres?' + \u{1F403} '+t.blitres+' L':''} · ${fmt(t.amount)}\n${tt('prevBalance')}: ${fmt(t.prev)}\n${tt('paid')}: ${fmt(t.paid)}\n${tt('totalDue')}: ${fmt(t.balance)}`;
+ let phone=(c.phone||'').replace(/[^0-9]/g,''); if(phone.startsWith('0'))phone='92'+phone.slice(1);
+ openWA((phone?('https://wa.me/'+phone):'https://wa.me/')+'?text='+encodeURIComponent(text));}
+function printBill(){if(window.AndroidPrint&&AndroidPrint.print)AndroidPrint.print();else window.print()}
+function boot(){
+ const s=seller();if(!s)return;
+ document.getElementById('view-login').classList.add('hidden');document.getElementById('view-signup').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
+ shopName.textContent=s.shop;if(window.APP_CONFIG&&APP_CONFIG.adsenseClient){adTop.classList.remove('hidden')}
+ autoFillToday();navStack=[];renderDash();show('dashboard');renderHomes();
+}
+let editingHomeId=null;
+function editHome(id){const s=seller(),c=s.customers.find(x=>x.id===id);if(!c)return;editingHomeId=id;eName.value=c.name;ePhone.value=c.phone||'';eAddr.value=c.addr||'';eNote.value=c.note||'';eLitres.value=c.defaultLitres;eEveLit.value=c.eveLit||0;eRate.value=c.rate;eOpening.value=c.opening||0;eBufLit.value=c.bufLit||0;eBufEve.value=c.bufEve||0;eBufRate.value=c.bufRate||'';eCycle.value=c.cycle||'month';show('edithome')}
+function saveHomeEdit(){const s=seller(),c=s.customers.find(x=>x.id===editingHomeId);if(!c)return;const name=eName.value.trim();if(!name)return alert(tt('msgHomeNameReq'));c.name=name;c.phone=ePhone.value.trim();c.addr=eAddr.value.trim();c.note=eNote.value.trim();c.defaultLitres=Number(eLitres.value||1);c.eveLit=Number(eEveLit.value||0);c.rate=Number(eRate.value||s.defaultRate);c.opening=Number(eOpening.value||0);c.bufLit=Number(eBufLit.value||0);c.bufEve=Number(eBufEve.value||0);c.bufRate=Number(eBufRate.value||0)||c.rate;c.cycle=eCycle.value||'month';saveDB();show('homes')}
+
+const LEGAL={
+en:{about:{t:'About',h:"<p>Milk is delivered every day, but the record is often kept on paper — and at month-end the seller's number and the home's number do not match. Milk Delivery Record fixes that one problem.</p><p>The seller records each day's delivery in a few taps: present, absent, or extra. The app calculates the monthly litres, amount, payments and balance automatically, so both sides always see the same record.</p><p>Built for milk sellers (doodh wala), homes and families, and small dairy shops.</p>"},
+privacy:{t:'Privacy Policy',h:"<p><b>What is stored:</b> seller account details (shop name, phone number), customer names and optional phone/address notes entered by the seller, daily milk delivery entries, and payment records.</p><p>In this app the data is stored only on the seller's own device/browser.</p><p><b>Customer links:</b> a customer link shows only that customer's own milk record. It contains no other customer's data.</p><p><b>Advertising:</b> this app may show Google ads (AdSense / AdMob). Google and its partners may use cookies or advertising IDs to serve ads.</p><p>We do not sell personal data.</p>"},
+terms:{t:'Terms',h:"<p>Milk Delivery Record helps milk sellers keep a daily delivery and payment record. The seller is responsible for the accuracy of entries.</p><p>The app calculates totals from the entries provided. It is a record tool only — not a payment processor, and not a party to any sale between a seller and a home.</p><p>Free plan: up to 15 homes. Paid plan: Rs 1000/month for up to 300 homes. Prices may change with notice.</p><p>Do not use the app for unlawful purposes or to store data you have no right to store.</p>"},
+contact:{t:'Contact',h:"<p>For record corrections, customers should contact their milk seller first, because the seller owns the record.</p><p>For app support, use the contact email shown by the seller or on the shop's page where you got this app.</p>"}},
+ur:{about:{t:'ہمارے بارے میں',h:"<p>دودھ روز پہنچتا ہے، مگر حساب اکثر کاغذ پر رہتا ہے — اور مہینے کے آخر میں بیچنے والے کا حساب اور گھر والوں کا حساب آپس میں نہیں ملتا۔ دودھ ڈیلیوری ریکارڈ یہی ایک مسئلہ حل کرتا ہے۔</p><p>بیچنے والا ہر دن کی ترسیل چند ٹیپ میں لکھتا ہے: حاضر، غیر حاضر یا اضافی۔ ایپ مہینے کے لیٹر، رقم، ادائیگیاں اور بقایا خود حساب کر لیتی ہے، تاکہ دونوں طرف ہمیشہ ایک ہی ریکارڈ نظر آئے۔</p><p>یہ ایپ دودھ بیچنے والوں، گھروں اور خاندانوں، اور چھوٹی ڈیری دکانوں کے لیے بنائی گئی ہے۔</p>"},
+privacy:{t:'رازداری کی پالیسی',h:"<p><b>کیا محفوظ ہوتا ہے:</b> بیچنے والے کے اکاؤنٹ کی تفصیل (دکان کا نام، فون نمبر)، کسٹمر کے نام اور اختیاری فون/پتہ جو بیچنے والا لکھے، روزانہ دودھ کی انٹریاں، اور ادائیگیوں کا ریکارڈ۔</p><p>اس ایپ میں یہ تمام معلومات صرف بیچنے والے کے اپنے فون/براؤزر میں محفوظ رہتی ہیں۔</p><p><b>کسٹمر کا لنک:</b> کسٹمر کا لنک صرف اسی کسٹمر کا اپنا دودھ ریکارڈ دکھاتا ہے — اس میں کسی دوسرے کسٹمر کی معلومات نہیں ہوتیں۔</p><p><b>اشتہارات:</b> اس ایپ میں Google کے اشتہارات (AdSense / AdMob) آ سکتے ہیں۔ Google اور اس کے شراکت دار اشتہارات کے لیے کوکیز یا اشتہاری شناخت استعمال کر سکتے ہیں۔</p><p>ہم ذاتی معلومات کسی کو فروخت نہیں کرتے۔</p>"},
+terms:{t:'شرائط',h:"<p>دودھ ڈیلیوری ریکارڈ بیچنے والوں کو روزانہ ترسیل اور ادائیگی کا ریکارڈ رکھنے میں مدد دیتا ہے۔ انٹریوں کی درستگی بیچنے والے کی ذمہ داری ہے۔</p><p>ایپ دی گئی انٹریوں سے حساب خود لگاتی ہے۔ یہ صرف ریکارڈ رکھنے کا ذریعہ ہے — یہ ادائیگی وصول نہیں کرتی، اور بیچنے والے و گھر کے درمیان خرید و فروخت کا فریق نہیں ہے۔</p><p>مفت پلان: 15 گھروں تک۔ پیڈ پلان: 1000 روپے ماہانہ، 300 گھروں تک۔ قیمتوں میں اطلاع کے ساتھ تبدیلی ہو سکتی ہے۔</p><p>ایپ کو کسی غیر قانونی مقصد کے لیے استعمال نہ کریں، اور وہ معلومات نہ رکھیں جنہیں رکھنے کا آپ کو حق نہیں۔</p>"},
+contact:{t:'رابطہ',h:"<p>ریکارڈ کی درستگی کے لیے کسٹمر پہلے اپنے دودھ بیچنے والے سے رابطہ کریں، کیونکہ ریکارڈ اسی کے پاس ہوتا ہے۔</p><p>ایپ کی مدد کے لیے وہی رابطہ ای میل استعمال کریں جو بیچنے والے نے یا اس دکان کے صفحے پر دی گئی ہو جہاں سے آپ کو یہ ایپ ملی۔</p>"}}};
+let legalFrom='view-login';
+function openLegal(p){['view-login','view-signup','view-admin-login','view-admin','app'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.classList.contains('hidden'))legalFrom=id});['view-login','view-signup','view-admin-login','view-admin','app'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden')});const pg=(LEGAL[lang]&&LEGAL[lang][p])||LEGAL.en[p];legalTitle.textContent=pg.t;legalBody.innerHTML=pg.h;document.getElementById('view-legal').classList.remove('hidden');window.scrollTo(0,0)}
+function closeLegal(){document.getElementById('view-legal').classList.add('hidden');const el=document.getElementById(legalFrom);if(el)el.classList.remove('hidden');if(legalFrom==='app')show(currentView)}
+
+// ---------- Customer public view ----------
+(function(){
+ const q=new URLSearchParams(location.search);
+ if(q.get('s')){
+  try{const snap=JSON.parse(decodeURIComponent(escape(atob(q.get('s')))));
+   document.getElementById('view-login').classList.add('hidden');document.getElementById('view-signup').classList.add('hidden');
+   const cv=document.getElementById('view-customer');cv.classList.remove('hidden');
+   cv.innerHTML=`<h2>${snap.shop}</h2><h3>${snap.customer} — ${snap.month}</h3>
+   <p class="big">${snap.litres} ${tt('litres')} · ${fmt(snap.amount)}</p>
+   <p>${tt('paid')}: ${fmt(snap.paid)} · <b>${tt('balance')}: ${fmt(snap.balance)}</b></p>
+   <table><tr><th>${tt('date')}</th><th>${tt('milk')}</th><th>${tt('amount')}</th></tr>${snap.days.map(e=>`<tr><td>${e.date}</td><td>${e.litres==0?tt('noMilk'):e.litres+' L'}</td><td>${fmt(e.litres*e.rate)}</td></tr>`).join('')}</table>
+   <p class="muted">${tt('recordBy')}</p>`;return;
+  }catch(e){}
+ }
+ applyLang();try{const le=localStorage.getItem('mdr_lasterror');if(le){const b=document.getElementById('errBar');if(b){b.textContent='\u26A0 '+(lang==='ur'?'\u067E\u0686\u06BE\u0644\u06CC \u062E\u0631\u0627\u0628\u06CC: ':'Last error: ')+le;b.classList.remove('hidden')}localStorage.removeItem('mdr_lasterror')}}catch(e){} wireConfirm();enhanceEyes();if(localStorage.getItem('mdr_admin')==='1'&&!session){renderAdmin();document.getElementById('view-login').classList.add('hidden');document.getElementById('view-admin').classList.remove('hidden')}else if(session)boot();
+})();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('service-worker.js').catch(()=>{})}
+</script></body></html>
